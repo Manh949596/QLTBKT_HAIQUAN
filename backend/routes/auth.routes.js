@@ -1,0 +1,64 @@
+const express = require("express");
+const router = express.Router();
+
+const { connectDB } = require("../config/db");
+
+router.post("/login", async (req, res) => {
+    try {
+        const { username, password } = req.body;
+
+        const pool = await connectDB();
+
+        const result = await pool.request()
+            .input("username", username)
+            .input("password_hash", password)
+            .query(`
+                SELECT 
+                    nd.user_id,
+                    nd.vai_tro_id,
+                    nd.lu_doan_id,
+                    nd.hai_doi_id,
+                    nd.tau_id,
+                    nd.nganh_id,
+                    nd.username,
+                    nd.ho_ten,
+                    nd.cap_bac,
+                    nd.chuc_vu,
+                    nd.trang_thai,
+                    vt.ten_vai_tro,
+                    hd.ten_hai_doi,
+                    t.ten_tau,
+                    n.ten_nganh
+                FROM NguoiDung nd
+                INNER JOIN VaiTro vt 
+                    ON nd.vai_tro_id = vt.vai_tro_id
+                LEFT JOIN HaiDoi hd ON nd.hai_doi_id = hd.hai_doi_id
+                LEFT JOIN Tau t ON nd.tau_id = t.tau_id
+                LEFT JOIN Nganh n ON nd.nganh_id = n.nganh_id
+                WHERE nd.username = @username
+                AND nd.password_hash = @password_hash
+                AND nd.trang_thai = 1
+            `);
+
+        if (result.recordset.length === 0) {
+            return res.status(401).json({
+                success: false,
+                message: "Sai tài khoản hoặc mật khẩu"
+            });
+        }
+
+        res.json({
+            success: true,
+            message: "Đăng nhập thành công",
+            user: result.recordset[0]
+        });
+
+    } catch (err) {
+        res.status(500).json({
+            success: false,
+            error: err.message
+        });
+    }
+});
+
+module.exports = router;

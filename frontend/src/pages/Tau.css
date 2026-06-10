@@ -1,0 +1,228 @@
+.tau-page {
+  width: 100%;
+}
+
+.tau-page .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.tau-page .page-header h2 {
+  margin: 0;
+  color: #003566;
+  font-size: 30px;
+}
+
+.tau-page .page-header p {
+  margin: 8px 0 0;
+  color: #536471;
+}
+
+.tau-page .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tau-page .search-input {
+  width: 330px;
+  padding: 11px 14px;
+  border: 1px solid #ccd6dd;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.tau-page .add-btn {
+  width: auto;
+  padding: 12px 22px;
+  background: #0077b6;
+  color: white;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.tau-page .form-box {
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.tau-page .form-box h3 {
+  color: #003566;
+  margin-top: 0;
+}
+
+.tau-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 18px;
+  align-items: end;
+}
+
+.tau-page .form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.tau-page .form-group label {
+  font-weight: bold;
+  margin-bottom: 7px;
+  color: #003566;
+}
+
+.tau-page .form-group input,
+.tau-page .form-group select {
+  padding: 11px 12px;
+  border: 1px solid #ccd6dd;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.tau-description {
+  grid-column: span 2;
+}
+
+.tau-page .form-actions {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+
+.tau-page .save-btn,
+.tau-page .cancel-btn {
+  width: auto;
+  padding: 11px 18px;
+  border-radius: 8px;
+}
+
+.tau-page .save-btn {
+  background: #0077b6;
+  color: white;
+}
+
+.tau-page .cancel-btn {
+  background: #6c757d;
+  color: white;
+}
+
+.tau-page .table-box {
+  width: 100%;
+  background: white;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  overflow-x: auto;
+}
+
+.tau-page .table-box table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+}
+
+.tau-page .table-box th {
+  background: #003566;
+  color: white;
+  padding: 14px 12px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.tau-page .table-box td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #e6edf3;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.tau-page .table-box tbody tr:hover {
+  background: #f1f8ff;
+}
+
+.tau-page .clickable-row {
+  cursor: pointer;
+}
+
+.tau-page .edit-btn,
+.tau-page .view-btn,
+.tau-page .lock-btn {
+  width: auto;
+  padding: 7px 12px;
+  margin-right: 6px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.tau-page .view-btn {
+  background: #0077b6;
+  color: white;
+}
+
+.tau-page .edit-btn {
+  background: #ffc107;
+  color: #003566;
+}
+
+.tau-page .lock-btn {
+  background: #dc3545;
+  color: white;
+}
+
+.tau-page .empty-row {
+  text-align: center;
+  color: #777;
+  font-style: italic;
+  padding: 25px !important;
+}
+
+.tau-page .pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.tau-page .pagination button {
+  width: auto;
+  padding: 8px 14px;
+  background: #003566;
+  color: white;
+  border-radius: 6px;
+}
+
+.tau-page .pagination button:disabled {
+  background: #b8c2cc;
+  cursor: not-allowed;
+}
+
+.tau-page .pagination span {
+  font-weight: bold;
+  color: #003566;
+}
+
+@media (max-width: 1000px) {
+  .tau-page .page-header,
+  .tau-page .header-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .tau-page .search-input {
+    width: 100%;
+  }
+
+  .tau-form {
+    grid-template-columns: 1fr;
+  }
+
+  .tau-description {
+    grid-column: auto;
+  }
+}

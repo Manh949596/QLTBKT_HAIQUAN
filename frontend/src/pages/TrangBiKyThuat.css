@@ -1,0 +1,280 @@
+.trangbi-page {
+  width: 100%;
+}
+
+.trangbi-page .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.trangbi-page .page-header h2 {
+  margin: 0;
+  color: #003566;
+  font-size: 30px;
+}
+
+.trangbi-page .page-header p {
+  margin: 8px 0 0;
+  color: #536471;
+}
+
+.trangbi-page .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.trangbi-page .search-input {
+  width: 360px;
+  padding: 11px 14px;
+  border: 1px solid #ccd6dd;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.trangbi-page .add-btn {
+  width: auto;
+  padding: 12px 22px;
+  background: #0077b6;
+  color: white;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.trangbi-page .notice-box,
+.trangbi-page .scope-box {
+  background: white;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.trangbi-page .notice-box {
+  border-left: 4px solid #ffc107;
+  color: #7a5800;
+}
+
+.trangbi-page .scope-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: #003566;
+  font-weight: bold;
+}
+
+.trangbi-page .form-box,
+.trangbi-page .assignment-panel {
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.trangbi-page .form-box h3,
+.trangbi-page .assignment-panel h3 {
+  color: #003566;
+  margin-top: 0;
+}
+
+.trangbi-form,
+.trangbi-page .assignment-form {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  align-items: end;
+}
+
+.trangbi-page .form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.trangbi-page .form-group label {
+  font-weight: bold;
+  margin-bottom: 7px;
+  color: #003566;
+}
+
+.trangbi-page .form-group input,
+.trangbi-page .form-group select {
+  padding: 11px 12px;
+  border: 1px solid #ccd6dd;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.trangbi-note,
+.trangbi-page .assignment-task {
+  grid-column: span 2;
+}
+
+.trangbi-page .form-actions {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+
+.trangbi-page .save-btn,
+.trangbi-page .cancel-btn {
+  width: auto;
+  padding: 11px 18px;
+  border-radius: 8px;
+}
+
+.trangbi-page .save-btn {
+  background: #0077b6;
+  color: white;
+}
+
+.trangbi-page .cancel-btn {
+  background: #6c757d;
+  color: white;
+}
+
+.trangbi-page .assignment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.trangbi-page .assignment-header p {
+  margin: 6px 0 0;
+  color: #536471;
+}
+
+.trangbi-page .assignment-list {
+  margin-top: 20px;
+  overflow-x: auto;
+}
+
+.trangbi-page .assignment-list table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+}
+
+.trangbi-page .table-box {
+  width: 100%;
+  background: white;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  overflow-x: auto;
+}
+
+.trangbi-page .table-box table {
+  width: 100%;
+  min-width: 1350px;
+  border-collapse: collapse;
+}
+
+.trangbi-page .table-box th,
+.trangbi-page .assignment-list th {
+  background: #003566;
+  color: white;
+  padding: 14px 12px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.trangbi-page .table-box td,
+.trangbi-page .assignment-list td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #e6edf3;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.trangbi-page .table-box tbody tr:hover,
+.trangbi-page .assignment-list tbody tr:hover {
+  background: #f1f8ff;
+}
+
+.trangbi-page .assign-btn,
+.trangbi-page .edit-btn,
+.trangbi-page .lock-btn {
+  width: auto;
+  padding: 7px 12px;
+  margin-right: 6px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.trangbi-page .assign-btn {
+  background: #0077b6;
+  color: white;
+}
+
+.trangbi-page .edit-btn {
+  background: #ffc107;
+  color: #003566;
+}
+
+.trangbi-page .lock-btn {
+  background: #dc3545;
+  color: white;
+}
+
+.trangbi-page .empty-row {
+  text-align: center;
+  color: #777;
+  font-style: italic;
+  padding: 25px !important;
+}
+
+.trangbi-page .pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.trangbi-page .pagination button {
+  width: auto;
+  padding: 8px 14px;
+  background: #003566;
+  color: white;
+  border-radius: 6px;
+}
+
+.trangbi-page .pagination button:disabled {
+  background: #b8c2cc;
+  cursor: not-allowed;
+}
+
+.trangbi-page .pagination span {
+  font-weight: bold;
+  color: #003566;
+}
+
+@media (max-width: 1000px) {
+  .trangbi-page .page-header,
+  .trangbi-page .header-actions,
+  .trangbi-page .assignment-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .trangbi-page .search-input {
+    width: 100%;
+  }
+
+  .trangbi-form,
+  .trangbi-page .assignment-form {
+    grid-template-columns: 1fr;
+  }
+
+  .trangbi-note,
+  .trangbi-page .assignment-task {
+    grid-column: auto;
+  }
+}
