@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import DangKyTinhNangKyChienThuat from "./DangKyTinhNangKyChienThuat";
 import PhanCongTrangBi from "./PhanCongTrangBi";
 import "./TrangBiKyThuat.css";
 
@@ -10,11 +11,14 @@ function TrangBiKyThuat({ user }) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [assigningItem, setAssigningItem] = useState(null);
+  const [selectedTrangBi, setSelectedTrangBi] = useState(null);
+  const [activeDetailMenu, setActiveDetailMenu] = useState("technical-registration");
   const itemsPerPage = 5;
 
-  const isTruongNganh = user?.ten_vai_tro === "Trưởng ngành";
-  const isNhanVienKyThuat = user?.ten_vai_tro === "Nhân viên kỹ thuật";
+  const isTruongNganh = ["Trưởng ngành", "TrÆ°á»Ÿng ngÃ nh"].includes(user?.ten_vai_tro);
+  const isNhanVienKyThuat = ["Nhân viên kỹ thuật", "NhÃ¢n viÃªn ká»¹ thuáº­t"].includes(user?.ten_vai_tro);
   const canManage = isTruongNganh && user?.tau_id && user?.nganh_id;
+  const canOpenTechnicalModule = isTruongNganh || isNhanVienKyThuat;
 
   const [form, setForm] = useState({
     ma_trang_bi: "",
@@ -140,6 +144,21 @@ function TrangBiKyThuat({ user }) {
     } catch (err) {
       alert(err.response?.data?.error || "Không thể xóa trang bị này.");
     }
+  };
+
+  const handleSelectTrangBi = (item) => {
+    if (!canOpenTechnicalModule) {
+      alert("Chỉ trưởng ngành hoặc nhân viên kỹ thuật được phân công mới được đăng ký tính năng kỹ - chiến thuật.");
+      return;
+    }
+
+    if (isTruongNganh && Number(user.nganh_id) !== Number(item.nganh_id)) {
+      alert("Trưởng ngành chỉ được thao tác trên trang bị thuộc ngành của mình.");
+      return;
+    }
+
+    setSelectedTrangBi(item);
+    setActiveDetailMenu("technical-registration");
   };
 
   const filteredTrangBi = trangBi.filter((item) => {
@@ -348,7 +367,11 @@ function TrangBiKyThuat({ user }) {
           <tbody>
             {currentItems.length > 0 ? (
               currentItems.map((item) => (
-                <tr key={item.trang_bi_id}>
+                <tr
+                  key={item.trang_bi_id}
+                  className={selectedTrangBi?.trang_bi_id === item.trang_bi_id ? "selected-row" : ""}
+                  onClick={() => handleSelectTrangBi(item)}
+                >
                   <td>{item.trang_bi_id}</td>
                   <td>{item.ma_trang_bi}</td>
                   <td>{item.ten_trang_bi}</td>
@@ -362,21 +385,30 @@ function TrangBiKyThuat({ user }) {
                     <td>
                       <button
                         className="assign-btn"
-                        onClick={() => setAssigningItem(item)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setAssigningItem(item);
+                        }}
                       >
                         Phân công
                       </button>
 
                       <button
                         className="edit-btn"
-                        onClick={() => handleEdit(item)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEdit(item);
+                        }}
                       >
                         Sửa
                       </button>
 
                       <button
                         className="lock-btn"
-                        onClick={() => handleDelete(item.trang_bi_id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(item.trang_bi_id);
+                        }}
                       >
                         Xóa
                       </button>
@@ -414,6 +446,33 @@ function TrangBiKyThuat({ user }) {
           </button>
         </div>
       </div>
+
+      {selectedTrangBi && (
+        <div className="equipment-detail-shell">
+          <aside className="equipment-detail-sidebar">
+            <div className="equipment-detail-title">
+              <strong>{selectedTrangBi.ma_trang_bi}</strong>
+              <span>{selectedTrangBi.ten_trang_bi}</span>
+            </div>
+
+            <button
+              className={activeDetailMenu === "technical-registration" ? "active" : ""}
+              onClick={() => setActiveDetailMenu("technical-registration")}
+            >
+              Đăng ký tính năng kỹ - chiến thuật
+            </button>
+          </aside>
+
+          <div className="equipment-detail-content">
+            {activeDetailMenu === "technical-registration" && (
+              <DangKyTinhNangKyChienThuat
+                user={user}
+                trangBi={selectedTrangBi}
+              />
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
