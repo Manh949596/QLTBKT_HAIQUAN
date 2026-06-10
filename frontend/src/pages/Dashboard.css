@@ -1,0 +1,134 @@
+.admin-page .content {
+  flex: 1;
+  padding: 30px;
+  background: #eef2f7;
+  min-height: calc(100vh - 70px);
+  overflow-x: auto;
+}
+
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(180px, 1fr));
+  align-items: stretch;
+  gap: 20px;
+}
+
+.admin-page .stat-card {
+  min-height: 170px;
+}
+
+/* Chuông thông báo */
+.notification-wrapper {
+  position: relative;
+}
+
+.notification-btn {
+  width: auto;
+  background: transparent;
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  position: relative;
+  padding: 6px 8px;
+}
+
+.notification-count {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  background: #dc3545;
+  color: white;
+  border-radius: 50%;
+  min-width: 18px;
+  height: 18px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+
+.notification-dropdown {
+  position: absolute;
+  right: 0;
+  top: 42px;
+  width: 360px;
+  background: white;
+  color: #1f2d3d;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  padding: 14px;
+  z-index: 9999;
+}
+
+.notification-dropdown h4 {
+  margin: 0 0 10px;
+  color: #003566;
+  border-bottom: 1px solid #e6edf3;
+  padding-bottom: 8px;
+}
+
+.notification-item {
+  padding: 10px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+}
+
+.notification-item b {
+  display: block;
+  color: #003566;
+  margin-bottom: 5px;
+}
+
+.notification-item p {
+  margin: 0;
+  color: #536471;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.notification-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.notification-actions button {
+  width: auto;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 7px 10px;
+}
+
+.notification-actions .approve-btn {
+  background: #28a745;
+}
+
+.notification-actions .reject-btn {
+  background: #dc3545;
+}
+
+@media (max-width: 1200px) {
+  .dashboard-cards {
+    grid-template-columns: repeat(2, minmax(220px, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .notification-dropdown {
+    right: -120px;
+    width: 300px;
+  }
+}

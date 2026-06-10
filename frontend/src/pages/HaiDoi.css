@@ -1,0 +1,16 @@
+.haidoi-page {
+  width: 100%;
+}
+
+.haidoi-form {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 18px;
+  align-items: end;
+}
+
+@media (max-width: 900px) {
+  .haidoi-form {
+    grid-template-columns: 1fr;
+  }
+}

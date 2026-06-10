@@ -1,0 +1,213 @@
+.user-page {
+  width: 100%;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.page-header h2 {
+  margin: 0;
+  color: #003566;
+  font-size: 30px;
+}
+
+.page-header p {
+  margin: 8px 0 0;
+  color: #536471;
+}
+
+.add-btn {
+  width: auto;
+  padding: 12px 22px;
+  background: #0077b6;
+  color: white;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.table-box {
+  width: 100%;
+  background: white;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  overflow-x: auto;
+}
+
+.table-box table {
+  width: 100%;
+  min-width: 1200px;
+  border-collapse: collapse;
+}
+
+.table-box th {
+  background: #003566;
+  color: white;
+  padding: 14px 12px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.table-box td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #e6edf3;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.table-box tbody tr:hover {
+  background: #f1f8ff;
+}
+
+.status {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.status.active {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status.locked {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.edit-btn,
+.lock-btn,
+.unlock-btn {
+  width: auto;
+  padding: 7px 12px;
+  margin-right: 6px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.edit-btn {
+  background: #ffc107;
+  color: #003566;
+}
+
+.lock-btn {
+  background: #dc3545;
+  color: white;
+}
+
+.unlock-btn {
+  background: #28a745;
+  color: white;
+}
+.form-box {
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.form-box h3 {
+  color: #003566;
+  margin-top: 0;
+}
+
+.user-form {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group label {
+  font-weight: bold;
+  margin-bottom: 7px;
+  color: #003566;
+}
+
+.form-group input,
+.form-group select {
+  padding: 11px 12px;
+  border: 1px solid #ccd6dd;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.form-actions {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+
+.save-btn,
+.cancel-btn {
+  width: auto;
+  padding: 11px 18px;
+  border-radius: 8px;
+}
+
+.save-btn {
+  background: #0077b6;
+  color: white;
+}
+
+.cancel-btn {
+  background: #6c757d;
+  color: white;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.search-input {
+  width: 320px;
+  padding: 11px 14px;
+  border: 1px solid #ccd6dd;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.pagination button {
+  width: auto;
+  padding: 8px 14px;
+  background: #003566;
+  color: white;
+  border-radius: 6px;
+}
+
+.pagination button:disabled {
+  background: #b8c2cc;
+  cursor: not-allowed;
+}
+
+.pagination span {
+  font-weight: bold;
+  color: #003566;
+}
+
+.empty-row {
+  text-align: center;
+  color: #777;
+  font-style: italic;
+  padding: 25px !important;
+}
