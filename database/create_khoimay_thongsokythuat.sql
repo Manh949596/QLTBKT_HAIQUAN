@@ -29,9 +29,7 @@ BEGIN
 
         ten_tham_so NVARCHAR(200) NOT NULL,
         don_vi_do NVARCHAR(100),
-        gia_tri_tieu_chuan NVARCHAR(200),
-        gioi_han_min DECIMAL(18, 4),
-        gioi_han_max DECIMAL(18, 4),
+        gia_tri_theo_tinh_nang NVARCHAR(200),
         ghi_chu NVARCHAR(500),
 
         FOREIGN KEY (trang_bi_id)

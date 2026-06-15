@@ -12,9 +12,31 @@ function Dashboard({ user, setUser }) {
   const [page, setPage] = useState("dashboard");
   const [focusPlanId, setFocusPlanId] = useState(null);
   const [focusPlanAction, setFocusPlanAction] = useState(null);
+  const [selectedTrangBi, setSelectedTrangBi] = useState(null);
+  const [equipmentPage, setEquipmentPage] = useState("khoimay");
   const isAdmin = ["Admin", "Quản trị viên"].includes(user?.ten_vai_tro);
 
+  const openPage = (nextPage) => {
+    setSelectedTrangBi(null);
+    setEquipmentPage("khoimay");
+    setPage(nextPage);
+  };
+
+  const openTrangBiDetail = (item) => {
+    setSelectedTrangBi(item);
+    setEquipmentPage("khoimay");
+    setPage("trangbi");
+  };
+
+  const backToTrangBiList = () => {
+    setSelectedTrangBi(null);
+    setEquipmentPage("khoimay");
+    setPage("trangbi");
+  };
+
   const openKeHoachFromNotification = (planId, options = {}) => {
+    setSelectedTrangBi(null);
+    setEquipmentPage("khoimay");
     setFocusPlanId(planId);
     setFocusPlanAction(options.action || null);
     setPage("kehoach");
@@ -49,7 +71,14 @@ function Dashboard({ user, setUser }) {
       </div>
 
       <div className="layout">
-        <Sidebar page={page} setPage={setPage} user={user} />
+        <Sidebar
+          page={page}
+          setPage={openPage}
+          user={user}
+          selectedTrangBi={selectedTrangBi}
+          equipmentPage={equipmentPage}
+          setEquipmentPage={setEquipmentPage}
+        />
 
         <div className="content">
           {page === "dashboard" && (
@@ -79,7 +108,15 @@ function Dashboard({ user, setUser }) {
           {page === "nguoidung" && isAdmin && <NguoiDung user={user} />}
           {page === "haidoi" && <HaiDoi />}
           {page === "tau" && <Tau />}
-          {page === "trangbi" && <TrangBiKyThuat user={user} />}
+          {page === "trangbi" && (
+            <TrangBiKyThuat
+              user={user}
+              selectedTrangBi={selectedTrangBi}
+              equipmentPage={equipmentPage}
+              onSelectTrangBi={openTrangBiDetail}
+              onBackToList={backToTrangBiList}
+            />
+          )}
           {page === "kehoach" && (
             <KeHoach
               user={user}

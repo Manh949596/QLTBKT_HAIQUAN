@@ -1,22 +1,56 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import DangKyTinhNangKyChienThuat from "./DangKyTinhNangKyChienThuat";
+import DangKyKetQuaDoThongSo from "./DangKyKetQuaDoThongSo";
 import PhanCongTrangBi from "./PhanCongTrangBi";
 import "./TrangBiKyThuat.css";
 
-function TrangBiKyThuat({ user }) {
+const equipmentFeatureTitles = {
+  momay: "\u0110\u0103ng k\u00fd m\u1edf m\u00e1y",
+  ketqua: "\u0110\u0103ng k\u00fd k\u1ebft qu\u1ea3",
+  baoduong: "B\u1ea3o d\u01b0\u1ee1ng v\u00e0 ki\u1ec3m s\u1eeda \u0111\u1ecbnh k\u1ef3",
+  ketquasuachua: "\u0110\u0103ng k\u00fd k\u1ebft qu\u1ea3 s\u1eeda ch\u1eefa"
+};
+
+function EquipmentFeaturePlaceholder({ title, trangBi }) {
+  return (
+    <div className="equipment-placeholder">
+      <h3>{title}</h3>
+      <p>
+        {trangBi.ma_trang_bi} - {trangBi.ten_trang_bi}
+      </p>
+      <div className="notice-box">
+        {"Ch\u1ee9c n\u0103ng n\u00e0y s\u1ebd \u0111\u01b0\u1ee3c tri\u1ec3n khai theo d\u1eef li\u1ec7u ri\u00eang c\u1ee7a trang b\u1ecb."}
+      </div>
+    </div>
+  );
+}
+
+function TrangBiKyThuat({
+  user,
+  selectedTrangBi,
+  equipmentPage,
+  onSelectTrangBi,
+  onBackToList
+}) {
   const [trangBi, setTrangBi] = useState([]);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [assigningItem, setAssigningItem] = useState(null);
-  const [selectedTrangBi, setSelectedTrangBi] = useState(null);
-  const [activeDetailMenu, setActiveDetailMenu] = useState("technical-registration");
   const itemsPerPage = 5;
 
-  const isTruongNganh = ["Trưởng ngành", "TrÆ°á»Ÿng ngÃ nh"].includes(user?.ten_vai_tro);
-  const isNhanVienKyThuat = ["Nhân viên kỹ thuật", "NhÃ¢n viÃªn ká»¹ thuáº­t"].includes(user?.ten_vai_tro);
+  const isTruongNganh = [
+    "Tr\u01b0\u1edfng ng\u00e0nh",
+    "TrÆ°á»Ÿng ngÃ nh",
+    "TrÃ†Â°Ã¡Â»Å¸ng ngÃƒÂ nh"
+  ].includes(user?.ten_vai_tro);
+  const isNhanVienKyThuat = [
+    "Nh\u00e2n vi\u00ean k\u1ef9 thu\u1eadt",
+    "NhÃ¢n viÃªn ká»¹ thuáº­t",
+    "NhÃƒÂ¢n viÃƒÂªn kÃ¡Â»Â¹ thuÃ¡ÂºÂ­t"
+  ].includes(user?.ten_vai_tro);
   const canManage = isTruongNganh && user?.tau_id && user?.nganh_id;
   const canOpenTechnicalModule = isTruongNganh || isNhanVienKyThuat;
 
@@ -157,8 +191,7 @@ function TrangBiKyThuat({ user }) {
       return;
     }
 
-    setSelectedTrangBi(item);
-    setActiveDetailMenu("technical-registration");
+    onSelectTrangBi(item);
   };
 
   const filteredTrangBi = trangBi.filter((item) => {
@@ -178,40 +211,91 @@ function TrangBiKyThuat({ user }) {
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredTrangBi.slice(indexOfFirstItem, indexOfLastItem);
 
+  const renderEquipmentContent = () => {
+    if (equipmentPage === "khoimay") {
+      return (
+        <DangKyTinhNangKyChienThuat
+          user={user}
+          trangBi={selectedTrangBi}
+          section="khoimay"
+        />
+      );
+    }
+
+    if (equipmentPage === "thongso") {
+      return (
+        <DangKyTinhNangKyChienThuat
+          user={user}
+          trangBi={selectedTrangBi}
+          section="thongso"
+        />
+      );
+    }
+
+    if (equipmentPage === "ketqua") {
+      return (
+        <DangKyKetQuaDoThongSo
+          user={user}
+          trangBi={selectedTrangBi}
+        />
+      );
+    }
+
+    return (
+      <EquipmentFeaturePlaceholder
+        title={equipmentFeatureTitles[equipmentPage] || "Ch\u1ee9c n\u0103ng trang b\u1ecb"}
+        trangBi={selectedTrangBi}
+      />
+    );
+  };
+
   return (
     <div className="trangbi-page">
       <div className="page-header">
         <div>
-          <h2>⚙️ Trang bị kỹ thuật</h2>
+          <h2>{"Trang b\u1ecb k\u1ef9 thu\u1eadt"}</h2>
           <p>
-            {isNhanVienKyThuat
-              ? "Danh sách trang bị được phân công cho nhân viên kỹ thuật."
-              : "Quản lý trang bị kỹ thuật thuộc ngành của trưởng ngành."}
+            {selectedTrangBi
+              ? `${selectedTrangBi.ma_trang_bi} - ${selectedTrangBi.ten_trang_bi}`
+              : isNhanVienKyThuat
+                ? "Danh s\u00e1ch trang b\u1ecb \u0111\u01b0\u1ee3c ph\u00e2n c\u00f4ng cho nh\u00e2n vi\u00ean k\u1ef9 thu\u1eadt."
+                : "Qu\u1ea3n l\u00fd trang b\u1ecb k\u1ef9 thu\u1eadt thu\u1ed9c ng\u00e0nh c\u1ee7a tr\u01b0\u1edfng ng\u00e0nh."}
           </p>
         </div>
 
         <div className="header-actions">
-          <input
-            className="search-input"
-            type="text"
-            placeholder="Tìm mã, tên, loại, vị trí hoặc tình trạng..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setCurrentPage(1);
-            }}
-          />
-
-          {canManage && (
+          {selectedTrangBi ? (
             <button
-              className="add-btn"
-              onClick={() => {
-                resetForm();
-                setShowForm(true);
-              }}
+              className="equipment-back-btn header-back-btn"
+              onClick={onBackToList}
             >
-              + Thêm trang bị
+              {"Quay l\u1ea1i danh s\u00e1ch trang b\u1ecb"}
             </button>
+          ) : (
+            <>
+              <input
+                className="search-input"
+                type="text"
+                placeholder={"T\u00ecm m\u00e3, t\u00ean, lo\u1ea1i, v\u1ecb tr\u00ed ho\u1eb7c t\u00ecnh tr\u1ea1ng..."}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
+              />
+
+              {canManage && (
+                <button
+                  className="add-btn"
+                  onClick={() => {
+                    resetForm();
+                    setShowForm(true);
+                  }}
+                >
+                  {"+ Th\u00eam trang b\u1ecb"}
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -222,14 +306,14 @@ function TrangBiKyThuat({ user }) {
         </div>
       )}
 
-      {canManage && (
+      {canManage && !selectedTrangBi && (
         <div className="scope-box">
           <span>Tàu: {user.ten_tau || user.tau_id}</span>
           <span>Ngành: {user.ten_nganh || user.nganh_id}</span>
         </div>
       )}
 
-      {showForm && canManage && (
+      {showForm && canManage && !selectedTrangBi && (
         <div className="form-box">
           <h3>
             {editingId
@@ -347,6 +431,7 @@ function TrangBiKyThuat({ user }) {
         />
       )}
 
+      {!selectedTrangBi && (
       <div className="table-box">
         <table>
           <thead>
@@ -446,30 +531,12 @@ function TrangBiKyThuat({ user }) {
           </button>
         </div>
       </div>
+      )}
 
       {selectedTrangBi && (
         <div className="equipment-detail-shell">
-          <aside className="equipment-detail-sidebar">
-            <div className="equipment-detail-title">
-              <strong>{selectedTrangBi.ma_trang_bi}</strong>
-              <span>{selectedTrangBi.ten_trang_bi}</span>
-            </div>
-
-            <button
-              className={activeDetailMenu === "technical-registration" ? "active" : ""}
-              onClick={() => setActiveDetailMenu("technical-registration")}
-            >
-              Đăng ký tính năng kỹ - chiến thuật
-            </button>
-          </aside>
-
           <div className="equipment-detail-content">
-            {activeDetailMenu === "technical-registration" && (
-              <DangKyTinhNangKyChienThuat
-                user={user}
-                trangBi={selectedTrangBi}
-              />
-            )}
+            {renderEquipmentContent()}
           </div>
         </div>
       )}

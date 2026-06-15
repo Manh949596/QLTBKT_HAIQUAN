@@ -14,20 +14,13 @@ async function ensureThongSoKyThuatTable(pool) {
                 trang_bi_id INT NOT NULL,
                 ten_tham_so NVARCHAR(200) NOT NULL,
                 don_vi_do NVARCHAR(100),
-                gia_tri_tieu_chuan NVARCHAR(200),
-                gioi_han_min DECIMAL(18, 4),
-                gioi_han_max DECIMAL(18, 4),
+                gia_tri_theo_tinh_nang NVARCHAR(200),
                 ghi_chu NVARCHAR(500),
                 FOREIGN KEY (trang_bi_id)
                     REFERENCES TrangBiKyThuat(trang_bi_id)
             )
         END
     `);
-}
-
-function decimalOrNull(value) {
-    if (value === "" || value === null || value === undefined) return null;
-    return Number(value);
 }
 
 async function requireAccess(pool, req, res, trangBiId) {
@@ -72,9 +65,7 @@ router.get("/trangbi/:trangBiId", async (req, res) => {
                     trang_bi_id,
                     ten_tham_so,
                     don_vi_do,
-                    gia_tri_tieu_chuan,
-                    gioi_han_min,
-                    gioi_han_max,
+                    gia_tri_theo_tinh_nang,
                     ghi_chu
                 FROM ThongSoKyThuat
                 WHERE trang_bi_id = @trang_bi_id
@@ -96,9 +87,7 @@ router.post("/", async (req, res) => {
             trang_bi_id,
             ten_tham_so,
             don_vi_do,
-            gia_tri_tieu_chuan,
-            gioi_han_min,
-            gioi_han_max,
+            gia_tri_theo_tinh_nang,
             ghi_chu
         } = req.body;
 
@@ -118,9 +107,7 @@ router.post("/", async (req, res) => {
             .input("trang_bi_id", sql.Int, trang_bi_id)
             .input("ten_tham_so", sql.NVarChar, ten_tham_so)
             .input("don_vi_do", sql.NVarChar, don_vi_do || "")
-            .input("gia_tri_tieu_chuan", sql.NVarChar, gia_tri_tieu_chuan || "")
-            .input("gioi_han_min", sql.Decimal(18, 4), decimalOrNull(gioi_han_min))
-            .input("gioi_han_max", sql.Decimal(18, 4), decimalOrNull(gioi_han_max))
+            .input("gia_tri_theo_tinh_nang", sql.NVarChar, gia_tri_theo_tinh_nang || "")
             .input("ghi_chu", sql.NVarChar, ghi_chu || "")
             .query(`
                 INSERT INTO ThongSoKyThuat
@@ -128,9 +115,7 @@ router.post("/", async (req, res) => {
                     trang_bi_id,
                     ten_tham_so,
                     don_vi_do,
-                    gia_tri_tieu_chuan,
-                    gioi_han_min,
-                    gioi_han_max,
+                    gia_tri_theo_tinh_nang,
                     ghi_chu
                 )
                 VALUES
@@ -138,9 +123,7 @@ router.post("/", async (req, res) => {
                     @trang_bi_id,
                     @ten_tham_so,
                     @don_vi_do,
-                    @gia_tri_tieu_chuan,
-                    @gioi_han_min,
-                    @gioi_han_max,
+                    @gia_tri_theo_tinh_nang,
                     @ghi_chu
                 )
             `);
@@ -163,9 +146,7 @@ router.put("/:id", async (req, res) => {
         const {
             ten_tham_so,
             don_vi_do,
-            gia_tri_tieu_chuan,
-            gioi_han_min,
-            gioi_han_max,
+            gia_tri_theo_tinh_nang,
             ghi_chu
         } = req.body;
 
@@ -193,18 +174,14 @@ router.put("/:id", async (req, res) => {
             .input("thong_so_id", sql.Int, id)
             .input("ten_tham_so", sql.NVarChar, ten_tham_so)
             .input("don_vi_do", sql.NVarChar, don_vi_do || "")
-            .input("gia_tri_tieu_chuan", sql.NVarChar, gia_tri_tieu_chuan || "")
-            .input("gioi_han_min", sql.Decimal(18, 4), decimalOrNull(gioi_han_min))
-            .input("gioi_han_max", sql.Decimal(18, 4), decimalOrNull(gioi_han_max))
+            .input("gia_tri_theo_tinh_nang", sql.NVarChar, gia_tri_theo_tinh_nang || "")
             .input("ghi_chu", sql.NVarChar, ghi_chu || "")
             .query(`
                 UPDATE ThongSoKyThuat
                 SET
                     ten_tham_so = @ten_tham_so,
                     don_vi_do = @don_vi_do,
-                    gia_tri_tieu_chuan = @gia_tri_tieu_chuan,
-                    gioi_han_min = @gioi_han_min,
-                    gioi_han_max = @gioi_han_max,
+                    gia_tri_theo_tinh_nang = @gia_tri_theo_tinh_nang,
                     ghi_chu = @ghi_chu
                 WHERE thong_so_id = @thong_so_id
             `);

@@ -265,10 +265,8 @@
 }
 
 .equipment-detail-shell {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 18px;
-  margin-top: 24px;
+  display: block;
+  margin-top: 0;
 }
 
 .equipment-detail-sidebar,
@@ -306,6 +304,23 @@
   background: #eef5fb;
   color: #003566;
   text-align: left;
+  font-weight: bold;
+}
+
+.equipment-detail-sidebar .equipment-back-btn {
+  margin-bottom: 10px;
+  background: #6c757d;
+  color: white;
+  text-align: center;
+}
+
+.trangbi-page .header-back-btn {
+  width: auto;
+  min-width: 190px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: #6c757d;
+  color: white;
   font-weight: bold;
 }
 

@@ -16,9 +16,7 @@ const emptyKhoiMayForm = {
 const emptyThongSoForm = {
   ten_tham_so: "",
   don_vi_do: "",
-  gia_tri_tieu_chuan: "",
-  gioi_han_min: "",
-  gioi_han_max: "",
+  gia_tri_theo_tinh_nang: "",
   ghi_chu: ""
 };
 
@@ -28,7 +26,7 @@ function buildUserParams(user) {
   };
 }
 
-function DangKyTinhNangKyChienThuat({ user, trangBi }) {
+function DangKyTinhNangKyChienThuat({ user, trangBi, section = "all" }) {
   const [khoiMay, setKhoiMay] = useState([]);
   const [thongSo, setThongSo] = useState([]);
   const [khoiMayForm, setKhoiMayForm] = useState(emptyKhoiMayForm);
@@ -36,24 +34,38 @@ function DangKyTinhNangKyChienThuat({ user, trangBi }) {
   const [editingKhoiMayId, setEditingKhoiMayId] = useState(null);
   const [editingThongSoId, setEditingThongSoId] = useState(null);
   const [loading, setLoading] = useState(false);
+  const pageTitle = section === "khoimay"
+    ? "\u0110\u0102NG K\u00dd KH\u1ed0I M\u00c1Y"
+    : section === "thongso"
+      ? "\u0110\u0102NG K\u00dd THAM S\u1ed0 K\u1ef8 - CHI\u1ebeN THU\u1eacT C\u1ee6A M\u00c1Y"
+      : "\u0110\u0102NG K\u00dd T\u00cdNH N\u0102NG K\u1ef8 - CHI\u1ebeN THU\u1eacT C\u1ee6A M\u00c1Y";
 
   useEffect(() => {
     if (!trangBi?.trang_bi_id || !user?.user_id) return;
     loadData();
-  }, [trangBi, user]);
+  }, [trangBi, user, section]);
 
   const loadData = async () => {
     setLoading(true);
 
     try {
       const params = buildUserParams(user);
-      const [khoiMayRes, thongSoRes] = await Promise.all([
-        axios.get(`${API_URL}/khoimay/trangbi/${trangBi.trang_bi_id}`, { params }),
-        axios.get(`${API_URL}/thongsokythuat/trangbi/${trangBi.trang_bi_id}`, { params })
-      ]);
 
-      setKhoiMay(khoiMayRes.data);
-      setThongSo(thongSoRes.data);
+      if (section !== "thongso") {
+        const khoiMayRes = await axios.get(
+          `${API_URL}/khoimay/trangbi/${trangBi.trang_bi_id}`,
+          { params }
+        );
+        setKhoiMay(khoiMayRes.data);
+      }
+
+      if (section !== "khoimay") {
+        const thongSoRes = await axios.get(
+          `${API_URL}/thongsokythuat/trangbi/${trangBi.trang_bi_id}`,
+          { params }
+        );
+        setThongSo(thongSoRes.data);
+      }
     } catch (err) {
       alert(err.response?.data?.error || "Không thể tải dữ liệu kỹ - chiến thuật.");
     } finally {
@@ -119,9 +131,7 @@ function DangKyTinhNangKyChienThuat({ user, trangBi }) {
       const payload = {
         ...thongSoForm,
         user_id: user.user_id,
-        trang_bi_id: trangBi.trang_bi_id,
-        gioi_han_min: thongSoForm.gioi_han_min || null,
-        gioi_han_max: thongSoForm.gioi_han_max || null
+        trang_bi_id: trangBi.trang_bi_id
       };
 
       if (editingThongSoId) {
@@ -157,9 +167,7 @@ function DangKyTinhNangKyChienThuat({ user, trangBi }) {
     setThongSoForm({
       ten_tham_so: item.ten_tham_so || "",
       don_vi_do: item.don_vi_do || "",
-      gia_tri_tieu_chuan: item.gia_tri_tieu_chuan || "",
-      gioi_han_min: item.gioi_han_min || "",
-      gioi_han_max: item.gioi_han_max || "",
+      gia_tri_theo_tinh_nang: item.gia_tri_theo_tinh_nang || "",
       ghi_chu: item.ghi_chu || ""
     });
   };
@@ -198,16 +206,17 @@ function DangKyTinhNangKyChienThuat({ user, trangBi }) {
     <div className="technical-registration">
       <div className="technical-heading">
         <div>
-          <h3>Đăng ký tính năng kỹ - chiến thuật</h3>
+          <h3>{pageTitle}</h3>
           <p>{trangBi.ma_trang_bi} - {trangBi.ten_trang_bi}</p>
         </div>
 
         {loading && <span className="technical-loading">Đang tải...</span>}
       </div>
 
+      {section !== "thongso" && (
       <section className="technical-section">
         <div className="technical-section-title">
-          <h4>A. Quản lý Khối máy</h4>
+          <h4>A. ĐĂNG KÝ CÁC KHỐI MÁY</h4>
         </div>
 
         <form className="technical-form" onSubmit={submitKhoiMay}>
@@ -301,10 +310,12 @@ function DangKyTinhNangKyChienThuat({ user, trangBi }) {
           </table>
         </div>
       </section>
+      )}
 
+      {section !== "khoimay" && (
       <section className="technical-section">
         <div className="technical-section-title">
-          <h4>B. Quản lý Tính năng kỹ - chiến thuật</h4>
+          <h4>B. ĐĂN KÝ THAM SỐ KỸ - CHIẾN THUẬT CỦA MÁY</h4>
         </div>
 
         <form className="technical-form" onSubmit={submitThongSo}>
@@ -324,18 +335,8 @@ function DangKyTinhNangKyChienThuat({ user, trangBi }) {
           </div>
 
           <div className="form-group">
-            <label>Giá trị tiêu chuẩn</label>
-            <input name="gia_tri_tieu_chuan" value={thongSoForm.gia_tri_tieu_chuan} onChange={handleThongSoChange} />
-          </div>
-
-          <div className="form-group">
-            <label>Giới hạn min</label>
-            <input name="gioi_han_min" type="number" step="0.0001" value={thongSoForm.gioi_han_min} onChange={handleThongSoChange} />
-          </div>
-
-          <div className="form-group">
-            <label>Giới hạn max</label>
-            <input name="gioi_han_max" type="number" step="0.0001" value={thongSoForm.gioi_han_max} onChange={handleThongSoChange} />
+            <label>Giá trị theo tính năng</label>
+            <input name="gia_tri_theo_tinh_nang" value={thongSoForm.gia_tri_theo_tinh_nang} onChange={handleThongSoChange} />
           </div>
 
           <div className="form-group technical-note">
@@ -359,9 +360,7 @@ function DangKyTinhNangKyChienThuat({ user, trangBi }) {
               <tr>
                 <th>Tên tham số</th>
                 <th>Đơn vị đo</th>
-                <th>Tiêu chuẩn</th>
-                <th>Min</th>
-                <th>Max</th>
+                <th>Giá trị theo tính năng</th>
                 <th>Ghi chú</th>
                 <th>Thao tác</th>
               </tr>
@@ -372,9 +371,7 @@ function DangKyTinhNangKyChienThuat({ user, trangBi }) {
                   <tr key={item.thong_so_id}>
                     <td>{item.ten_tham_so}</td>
                     <td>{item.don_vi_do || "-"}</td>
-                    <td>{item.gia_tri_tieu_chuan || "-"}</td>
-                    <td>{item.gioi_han_min ?? "-"}</td>
-                    <td>{item.gioi_han_max ?? "-"}</td>
+                    <td>{item.gia_tri_theo_tinh_nang || "-"}</td>
                     <td>{item.ghi_chu || "-"}</td>
                     <td>
                       <button className="edit-btn" onClick={() => editThongSo(item)}>Sửa</button>
@@ -384,13 +381,14 @@ function DangKyTinhNangKyChienThuat({ user, trangBi }) {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="7" className="empty-row">Chưa có thông số kỹ thuật</td>
+                  <td colSpan="5" className="empty-row">Chưa có thông số kỹ thuật</td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
       </section>
+      )}
     </div>
   );
 }
