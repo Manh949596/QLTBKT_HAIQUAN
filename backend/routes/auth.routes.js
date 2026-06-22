@@ -25,6 +25,7 @@ router.post("/login", async (req, res) => {
                     nd.cap_bac,
                     nd.chuc_vu,
                     nd.trang_thai,
+                    CONVERT(varchar(10), GETDATE(), 23) AS ngay_dang_nhap,
                     vt.ten_vai_tro,
                     hd.ten_hai_doi,
                     t.ten_tau,

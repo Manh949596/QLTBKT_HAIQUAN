@@ -21,6 +21,22 @@
   color: #536471;
 }
 
+.trangbi-page .equipment-selected-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+}
+
+.trangbi-page .equipment-selected-header > div:first-child {
+  grid-column: 2;
+  text-align: center;
+}
+
+.trangbi-page .equipment-selected-header .header-actions {
+  grid-column: 3;
+  justify-self: end;
+}
+
 .trangbi-page .header-actions {
   display: flex;
   align-items: center;
@@ -335,11 +351,7 @@
 }
 
 .technical-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 18px;
+  display: none;
 }
 
 .technical-heading h3,
@@ -394,6 +406,10 @@
   border-collapse: collapse;
 }
 
+.technical-table .measurement-matrix-table {
+  min-width: 1180px;
+}
+
 .technical-table th {
   background: #003566;
   color: white;
@@ -410,6 +426,37 @@
   font-size: 14px;
 }
 
+.technical-table .today-measure-cell {
+  min-width: 190px;
+  background: #f4f9fd;
+}
+
+.measure-inline-editor {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.measure-inline-editor input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid #ccd6dd;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.measure-inline-editor .save-measure-btn {
+  width: auto;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: #0077b6;
+  color: white;
+  font-size: 13px;
+  font-weight: bold;
+}
+
 @media (max-width: 1000px) {
   .trangbi-page .page-header,
   .trangbi-page .header-actions,
@@ -420,6 +467,14 @@
 
   .trangbi-page .search-input {
     width: 100%;
+  }
+
+  .trangbi-page .equipment-selected-header {
+    display: flex;
+  }
+
+  .trangbi-page .equipment-selected-header > div:first-child {
+    text-align: center;
   }
 
   .trangbi-form,

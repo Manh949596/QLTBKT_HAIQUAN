@@ -17,6 +17,9 @@ BEGIN
             REFERENCES ThongSoKyThuat(thong_so_id),
 
         FOREIGN KEY (nguoi_do_id)
-            REFERENCES NguoiDung(user_id)
+            REFERENCES NguoiDung(user_id),
+
+        CONSTRAINT UQ_LanDoThongSo_ThongSo_NgayDo
+            UNIQUE (thong_so_id, ngay_do)
     );
 END;

@@ -35,11 +35,10 @@ function DangKyTinhNangKyChienThuat({ user, trangBi, section = "all" }) {
   const [editingThongSoId, setEditingThongSoId] = useState(null);
   const [loading, setLoading] = useState(false);
   const pageTitle = section === "khoimay"
-    ? "\u0110\u0102NG K\u00dd KH\u1ed0I M\u00c1Y"
+    ? "ĐĂNG KÝ KHỐI MÁY"
     : section === "thongso"
-      ? "\u0110\u0102NG K\u00dd THAM S\u1ed0 K\u1ef8 - CHI\u1ebeN THU\u1eacT C\u1ee6A M\u00c1Y"
-      : "\u0110\u0102NG K\u00dd T\u00cdNH N\u0102NG K\u1ef8 - CHI\u1ebeN THU\u1eacT C\u1ee6A M\u00c1Y";
-
+      ? "ĐĂNG KÝ THAM SỐ KỸ - CHIẾN THUẬT CỦA MÁY"
+      : "ĐĂNG KÝ TÍNH NĂNG KỸ - CHIẾN THUẬT CỦA MÁY";
   useEffect(() => {
     if (!trangBi?.trang_bi_id || !user?.user_id) return;
     loadData();

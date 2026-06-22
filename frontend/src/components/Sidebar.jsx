@@ -1,27 +1,23 @@
 const equipmentMenuItems = [
   {
     id: "khoimay",
-    label: "\u0110\u0102NG K\u00dd KH\u1ed0I M\u00c1Y"
+    label: "ĐĂNG KÝ KHỐI MÁY"
   },
   {
     id: "thongso",
-    label: "\u0110\u0102NG K\u00dd THAM S\u1ed0 K\u1ef8 - CHI\u1ebeN THU\u1eacT C\u1ee6A M\u00c1Y"
+    label: "ĐĂNG KÝ THAM SỐ KỸ - CHIẾN THUẬT CỦA MÁY"
   },
   {
     id: "momay",
-    label: "\u0110\u0102NG K\u00dd M\u1ede M\u00c1Y"
-  },
-  {
-    id: "ketqua",
-    label: "\u0110\u0102NG K\u00dd K\u1ebeT QU\u1ea2"
+    label: "ĐĂNG KÝ MỞ MÁY"
   },
   {
     id: "baoduong",
-    label: "B\u1ea2O D\u01af\u1ee0NG V\u00c0 KI\u1ec2M S\u1eecA \u0110\u1ecaNH K\u1ef2"
+    label: "BẢO DƯỠNG VÀ KIỂM SỬA ĐỊNH KỲ"
   },
   {
     id: "ketquasuachua",
-    label: "\u0110\u0102NG K\u00dd K\u1ebeT QU\u1ea2 S\u1eecA CH\u1eeeA"
+    label: "ĐĂNG KÝ KẾT QUẢ SỬA CHỮA"
   }
 ];
 
@@ -33,14 +29,14 @@ function Sidebar({
   equipmentPage,
   setEquipmentPage
 }) {
-  const isAdmin = ["Admin", "Qu\u1ea3n tr\u1ecb vi\u00ean", "Quáº£n trá»‹ viÃªn"].includes(user?.ten_vai_tro);
+  const isAdmin = ["Admin", "Quản trị viên"].includes(user?.ten_vai_tro);
 
   if (selectedTrangBi) {
     return (
       <div className="sidebar equipment-sidebar">
         <div className="sidebar-header">
-          <span>{"MENU TRANG B\u1eca"}</span>
-          <small>{selectedTrangBi.ma_trang_bi}</small>
+          <span>MENU TRANG BỊ</span>
+          <small>{selectedTrangBi.ten_trang_bi || selectedTrangBi.ma_trang_bi}</small>
         </div>
 
         <div
@@ -65,7 +61,7 @@ function Sidebar({
 
   return (
     <div className="sidebar">
-      <div className="sidebar-header">{"MENU H\u1ec6 TH\u1ed0NG"}</div>
+      <div className="sidebar-header">MENU HỆ THỐNG</div>
 
       <div
         className={`menu-item ${page === "dashboard" ? "active" : ""}`}
@@ -79,7 +75,7 @@ function Sidebar({
           className={`menu-item ${page === "nguoidung" ? "active" : ""}`}
           onClick={() => setPage("nguoidung")}
         >
-          {"Qu\u1ea3n l\u00fd ng\u01b0\u1eddi d\u00f9ng"}
+          Quản lý người dùng
         </div>
       )}
 
@@ -87,33 +83,33 @@ function Sidebar({
         className={`menu-item ${page === "haidoi" ? "active" : ""}`}
         onClick={() => setPage("haidoi")}
       >
-        {"Qu\u1ea3n l\u00fd H\u1ea3i \u0111\u1ed9i"}
+        Quản lý Hải đội
       </div>
 
       <div
         className={`menu-item ${page === "kehoach" ? "active" : ""}`}
         onClick={() => setPage("kehoach")}
       >
-        {"K\u1ebf ho\u1ea1ch k\u1ef9 thu\u1eadt"}
+        Kế hoạch kỹ thuật
       </div>
 
       <div
         className={`menu-item ${page === "tau" ? "active" : ""}`}
         onClick={() => setPage("tau")}
       >
-        {"Qu\u1ea3n l\u00fd T\u00e0u, Ng\u00e0nh"}
+        Quản lý Tàu, Ngành
       </div>
 
       <div
         className={`menu-item ${page === "trangbi" ? "active" : ""}`}
         onClick={() => setPage("trangbi")}
       >
-        {"Trang b\u1ecb k\u1ef9 thu\u1eadt"}
+        Trang bị kỹ thuật
       </div>
 
-      <div className="menu-item">{"B\u1ea3o d\u01b0\u1ee1ng s\u1eeda ch\u1eefa"}</div>
+      <div className="menu-item">Bảo dưỡng sửa chữa</div>
 
-      <div className="menu-item">{"B\u00e1o c\u00e1o th\u1ed1ng k\u00ea"}</div>
+      <div className="menu-item">Báo cáo thống kê</div>
     </div>
   );
 }

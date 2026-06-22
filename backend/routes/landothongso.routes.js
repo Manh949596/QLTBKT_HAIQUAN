@@ -108,6 +108,96 @@ router.get("/trangbi/:trangBiId", async (req, res) => {
     }
 });
 
+router.post("/today", async (req, res) => {
+    try {
+        const {
+            thong_so_id,
+            ngay_do,
+            gia_tri_do,
+            ghi_chu
+        } = req.body;
+        const userId = getRequestUserId(req);
+
+        if (!thong_so_id || !userId || !ngay_do || !String(gia_tri_do ?? "").trim()) {
+            return res.status(400).json({
+                success: false,
+                error: "Vui lÃ²ng nháº­p giÃ¡ trá»‹ Ä‘o cho thÃ´ng sá»‘ trong ngÃ y hiá»‡n táº¡i"
+            });
+        }
+
+        const pool = await connectDB();
+        await ensureLanDoThongSoTable(pool);
+
+        const trangBiId = await getTrangBiIdByThongSo(pool, thong_so_id);
+        if (!trangBiId) {
+            return res.status(404).json({
+                success: false,
+                error: "KhÃ´ng tÃ¬m tháº¥y thÃ´ng sá»‘ ká»¹ thuáº­t"
+            });
+        }
+
+        if (!(await requireAccess(pool, req, res, trangBiId))) return;
+
+        const result = await pool.request()
+            .input("thong_so_id", sql.Int, thong_so_id)
+            .input("nguoi_do_id", sql.Int, userId)
+            .input("ngay_do", sql.Date, ngay_do)
+            .input("gia_tri_do", sql.NVarChar, String(gia_tri_do).trim())
+            .input("ghi_chu", sql.NVarChar, ghi_chu || "")
+            .query(`
+                DECLARE @measure_id INT;
+
+                SELECT TOP 1 @measure_id = measure_id
+                FROM LanDoThongSo
+                WHERE thong_so_id = @thong_so_id
+                  AND ngay_do = @ngay_do
+                ORDER BY measure_id DESC;
+
+                IF @measure_id IS NULL
+                BEGIN
+                    INSERT INTO LanDoThongSo
+                    (
+                        thong_so_id,
+                        nguoi_do_id,
+                        ngay_do,
+                        gia_tri_do,
+                        ghi_chu
+                    )
+                    OUTPUT inserted.measure_id
+                    VALUES
+                    (
+                        @thong_so_id,
+                        @nguoi_do_id,
+                        @ngay_do,
+                        @gia_tri_do,
+                        @ghi_chu
+                    );
+                END
+                ELSE
+                BEGIN
+                    UPDATE LanDoThongSo
+                    SET
+                        nguoi_do_id = @nguoi_do_id,
+                        gia_tri_do = @gia_tri_do,
+                        ghi_chu = @ghi_chu
+                    OUTPUT inserted.measure_id
+                    WHERE measure_id = @measure_id;
+                END
+            `);
+
+        res.json({
+            success: true,
+            measure_id: result.recordset[0]?.measure_id,
+            message: "LÆ°u giÃ¡ trá»‹ Ä‘o trong ngÃ y thÃ nh cÃ´ng"
+        });
+    } catch (err) {
+        res.status(500).json({
+            success: false,
+            error: err.message
+        });
+    }
+});
+
 router.post("/", async (req, res) => {
     try {
         const {

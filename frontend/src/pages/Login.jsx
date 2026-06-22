@@ -1,6 +1,12 @@
 import { useState } from "react";
 import axios from "axios";
 
+function getLocalDate() {
+  const date = new Date();
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+}
+
 function Login({ setUser }) {
   const [formLogin, setFormLogin] = useState({
     username: "",
@@ -26,7 +32,10 @@ function Login({ setUser }) {
       );
 
       if (res.data.success) {
-        setUser(res.data.user);
+        setUser({
+          ...res.data.user,
+          ngay_dang_nhap: res.data.user?.ngay_dang_nhap || getLocalDate()
+        });
         setMessage("");
       }
     } catch {
