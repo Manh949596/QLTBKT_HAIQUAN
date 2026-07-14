@@ -1,0 +1,801 @@
+.maintenance-plan-page {
+  width: 100%;
+}
+
+.maintenance-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.maintenance-header h2 {
+  margin: 0;
+  color: #003566;
+  font-size: 28px;
+  letter-spacing: 0;
+}
+
+.maintenance-header p {
+  margin: 8px 0 0;
+  color: #536471;
+}
+
+.maintenance-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.maintenance-search {
+  width: 340px;
+  max-width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.maintenance-scope,
+.plan-book-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.maintenance-scope span {
+  padding: 7px 11px;
+  background: #eef6ff;
+  color: #003566;
+  border: 1px solid #cfe6ff;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.primary-action,
+.secondary-action,
+.detail-action,
+.edit-action,
+.submit-action,
+.approve-action,
+.danger-action,
+.back-link {
+  width: auto;
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.primary-action {
+  background: #0069a8;
+  color: #fff;
+}
+
+.secondary-action {
+  background: #64748b;
+  color: #fff;
+}
+
+.detail-action {
+  background: #475569;
+  color: #fff;
+}
+
+.edit-action {
+  background: #fbbf24;
+  color: #1e293b;
+}
+
+.submit-action {
+  background: #0f766e;
+  color: #fff;
+}
+
+.approve-action {
+  background: #15803d;
+  color: #fff;
+}
+
+.danger-action {
+  background: #b91c1c;
+  color: #fff;
+}
+
+.print-action {
+  width: auto;
+  border: 1px solid #0f5132;
+  border-radius: 7px;
+  padding: 13px 18px;
+  min-height: 44px;
+  background: #198754;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.back-link {
+  margin-bottom: 10px;
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.detail-back-action {
+  margin-bottom: 0;
+  padding: 13px 24px;
+  min-height: 44px;
+  background: #475569;
+  color: #fff;
+  font-size: 15px;
+  border: 1px solid #334155;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+}
+
+.detail-back-action:hover {
+  background: #334155;
+}
+
+.maintenance-form-box {
+  margin-bottom: 18px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.maintenance-form-box h3 {
+  margin: 0 0 14px;
+  color: #003566;
+}
+
+.maintenance-form,
+.maintenance-detail-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.maintenance-form label,
+.maintenance-detail-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #003566;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.maintenance-form input,
+.maintenance-form select,
+.maintenance-form textarea,
+.maintenance-detail-form input,
+.maintenance-detail-form select,
+.maintenance-detail-form textarea {
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.maintenance-form textarea,
+.maintenance-detail-form textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.form-wide {
+  grid-column: span 4;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.maintenance-table-card {
+  width: 100%;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  overflow-x: auto;
+}
+
+.maintenance-plan-table,
+.maintenance-detail-table {
+  width: 100%;
+  min-width: 1220px;
+  border-collapse: collapse;
+}
+
+.maintenance-detail-table {
+  min-width: 1450px;
+}
+
+.maintenance-document-table {
+  min-width: 1320px;
+  border: 1px solid #0f172a;
+}
+
+.maintenance-document-table th,
+.maintenance-document-table td {
+  border: 1px solid #0f172a;
+}
+
+.maintenance-document-table th {
+  background: #f8fafc;
+  color: #0f172a;
+  text-align: center;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+.maintenance-document-table td {
+  color: #0f172a;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+.maintenance-document-table td:nth-child(1),
+.maintenance-document-table td:nth-child(3),
+.maintenance-document-table td:nth-child(4) {
+  text-align: center;
+}
+
+.document-equipment-row td {
+  background: #f8fafc;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.document-work-group-row td {
+  background: #fff;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #0f172a;
+}
+
+.document-work-group-row td:first-child {
+  text-align: center;
+}
+
+.document-work-group-row td:nth-child(2) {
+  text-align: left;
+  font-size: 14px;
+}
+
+.document-equipment-row span {
+  display: block;
+  margin-top: 3px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.maintenance-plan-table th,
+.maintenance-detail-table th {
+  background: #003566;
+  color: #fff;
+  padding: 12px 10px;
+  text-align: left;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.maintenance-plan-table td,
+.maintenance-detail-table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #1e293b;
+  font-size: 13px;
+  vertical-align: top;
+}
+
+.maintenance-plan-table tbody tr:hover,
+.maintenance-detail-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.plan-book-card .maintenance-document-table th {
+  background: #f8fafc;
+  color: #0f172a;
+  text-align: center;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+.plan-book-card .maintenance-document-table td {
+  color: #0f172a;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+.plan-book-card .maintenance-document-table .document-equipment-row td {
+  background: #f8fafc;
+  font-weight: 800;
+}
+
+.plan-book-card .maintenance-document-table .document-work-group-row td {
+  background: #fff;
+  font-weight: 800;
+}
+
+.plan-title-cell {
+  min-width: 220px;
+  font-weight: 700;
+  color: #003566;
+}
+
+.maintenance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 5px 10px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-badge.draft {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.status-badge.sent-captain {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-badge.sent-haidoi {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-badge.approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-badge.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.maintenance-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.maintenance-pagination button {
+  width: auto;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 6px;
+  background: #003566;
+  color: #fff;
+  font-weight: 700;
+}
+
+.maintenance-pagination button:disabled {
+  background: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.maintenance-pagination span {
+  color: #003566;
+  font-weight: 700;
+}
+
+.empty-row {
+  text-align: center;
+  color: #64748b !important;
+  font-style: italic;
+  padding: 24px !important;
+}
+
+.plan-book-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.plan-book-summary div {
+  padding: 13px;
+  background: #f8fafc;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+}
+
+.plan-book-summary span {
+  display: block;
+  margin-bottom: 6px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.plan-book-summary strong {
+  color: #003566;
+  font-size: 14px;
+}
+
+.plan-book-card {
+  border: 2px solid #003566;
+}
+
+.maintenance-detail-table td small,
+.work-content-cell span {
+  display: block;
+  margin-top: 5px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.work-content-cell {
+  min-width: 300px;
+  white-space: normal;
+}
+
+.work-content-cell strong {
+  display: block;
+  color: #003566;
+  line-height: 1.45;
+}
+
+@media (max-width: 1100px) {
+  .maintenance-header,
+  .maintenance-header-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .maintenance-search {
+    width: 100%;
+  }
+
+  .detail-back-action {
+    width: 100%;
+  }
+
+  .maintenance-form,
+  .maintenance-detail-form,
+  .plan-book-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .form-wide {
+    grid-column: span 1;
+  }
+}
+
+.technology-form-panel {
+  margin-bottom: 18px;
+  padding: 16px;
+  background: #fff;
+  border: 2px solid #1e3a5f;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.technology-form-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.technology-form-title h3 {
+  margin: 0;
+  color: #111827;
+  font-size: 18px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.technology-form-title p {
+  margin: 6px 0 0;
+  color: #111827;
+  font-weight: 700;
+}
+
+.technology-form-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.technology-form-controls select {
+  min-width: 220px;
+  padding: 9px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.technology-form-table-wrap {
+  overflow-x: auto;
+}
+
+.technology-form-table {
+  width: 100%;
+  min-width: 1280px;
+  border-collapse: collapse;
+  border: 1px solid #111827;
+}
+
+.technology-form-table th,
+.technology-form-table td {
+  border: 1px solid #111827;
+  padding: 8px 9px;
+  color: #111827;
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.technology-form-table th {
+  background: #f1f5f9;
+  text-align: center;
+  font-weight: 800;
+}
+
+.technology-form-table td:nth-child(1),
+.technology-form-table td:nth-child(2),
+.technology-form-table td:nth-child(4),
+.technology-form-table td:nth-child(5) {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.technology-group-row td {
+  background: #e2e8f0;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.work-content-cell strong {
+  white-space: pre-line;
+}
+
+@media (max-width: 1100px) {
+  .technology-form-title,
+  .technology-form-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .technology-form-controls select {
+    width: 100%;
+  }
+}
+.technology-empty-note {
+  padding: 14px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 7px;
+  color: #9a3412;
+  font-weight: 700;
+}
+
+.print-only {
+  display: none !important;
+}
+
+.print-document-header {
+  text-align: center;
+  color: #111827;
+  margin-bottom: 14px;
+}
+
+.print-document-header h3,
+.print-document-header h4,
+.print-document-header p {
+  margin: 0;
+}
+
+.print-document-header h3,
+.print-document-header h4 {
+  font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.print-document-header p {
+  margin-top: 4px;
+  font-style: italic;
+}
+
+.print-document-header strong {
+  display: block;
+  margin-top: 4px;
+}
+
+.print-remarks {
+  margin-top: 26px;
+  color: #111827;
+  font-size: 16px;
+}
+
+.print-remarks div {
+  height: 28px;
+  border-bottom: 1px dotted #111827;
+}
+
+.print-signature {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 120px;
+  margin-top: 12px;
+  color: #111827;
+  font-size: 16px;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 10mm;
+  }
+
+  body {
+    background: #fff !important;
+    color: #111827 !important;
+    font-family: "Times New Roman", Times, serif !important;
+  }
+
+  .top-navbar,
+  .sidebar,
+  .maintenance-header,
+  .plan-book-summary,
+  .technology-form-panel,
+  .maintenance-form-box,
+  .screen-plan-book-card {
+    display: none !important;
+  }
+
+  .layout,
+  .admin-page,
+  .admin-page .content,
+  .content,
+  .maintenance-plan-page,
+  .maintenance-detail-page {
+    display: block !important;
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+    overflow: visible !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-plan-book-card {
+    display: block !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .print-plan-book-card .maintenance-document-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed;
+    border-collapse: collapse;
+    page-break-inside: auto;
+  }
+
+  .print-plan-book-card .maintenance-document-table th,
+  .print-plan-book-card .maintenance-document-table td {
+    border: 1px solid #111827 !important;
+    padding: 5px 6px !important;
+    color: #111827 !important;
+    background: #fff !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+  }
+
+  .print-plan-book-card .maintenance-document-table th {
+    text-align: center !important;
+    font-weight: 800;
+  }
+
+  .print-plan-book-card .maintenance-document-table tr {
+    page-break-inside: avoid;
+  }
+
+  .print-plan-book-card .maintenance-document-table th:nth-child(1),
+  .print-plan-book-card .maintenance-document-table td:nth-child(1) {
+    width: 34px;
+    text-align: center !important;
+  }
+
+  .print-plan-book-card .maintenance-document-table th:nth-child(2),
+  .print-plan-book-card .maintenance-document-table td:nth-child(2) {
+    width: 34%;
+  }
+
+  .print-plan-book-card .maintenance-document-table th:nth-child(3),
+  .print-plan-book-card .maintenance-document-table td:nth-child(3) {
+    width: 66px;
+    text-align: center !important;
+  }
+
+  .print-plan-book-card .maintenance-document-table th:nth-child(4),
+  .print-plan-book-card .maintenance-document-table td:nth-child(4) {
+    width: 88px;
+    text-align: center !important;
+  }
+
+  .print-plan-book-card .maintenance-document-table th:nth-child(5),
+  .print-plan-book-card .maintenance-document-table td:nth-child(5) {
+    width: 16%;
+  }
+
+  .print-plan-book-card .maintenance-document-table th:nth-child(6),
+  .print-plan-book-card .maintenance-document-table td:nth-child(6) {
+    width: 11%;
+  }
+
+  .print-plan-book-card .maintenance-document-table th:nth-child(7),
+  .print-plan-book-card .maintenance-document-table td:nth-child(7),
+  .print-plan-book-card .maintenance-document-table th:nth-child(8),
+  .print-plan-book-card .maintenance-document-table td:nth-child(8) {
+    width: 16%;
+  }
+
+  .print-plan-book-card .work-content-cell {
+    min-width: 0 !important;
+  }
+
+  .print-plan-book-card .work-content-cell strong {
+    color: #111827 !important;
+    font-weight: 400 !important;
+  }
+
+  .print-plan-book-card .document-equipment-row td,
+  .print-plan-book-card .document-work-group-row td {
+    font-weight: 800 !important;
+  }
+
+  .print-plan-book-card .document-work-group-row td:nth-child(2) {
+    text-align: center !important;
+  }
+
+  .print-remarks,
+  .print-signature {
+    page-break-inside: avoid;
+  }
+}

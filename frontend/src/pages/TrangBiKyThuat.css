@@ -185,9 +185,138 @@
   overflow-x: auto;
 }
 
+.equipment-tree-box {
+  width: 100%;
+  background: white;
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.equipment-org-tree {
+  display: grid;
+  gap: 8px;
+}
+
+.equipment-tree-node {
+  position: relative;
+}
+
+.equipment-tree-summary {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #d9e6ef;
+  border-radius: 8px;
+  color: #003566;
+}
+
+.equipment-tree-summary.selected {
+  background: #f5faff;
+  border-color: #b7d7ee;
+  box-shadow: inset 4px 0 0 #0077b6;
+}
+
+.equipment-tree-node-haidoi > .equipment-tree-summary {
+  background: #003566;
+  border-color: #003566;
+  color: white;
+}
+
+.equipment-tree-node-haidoi > .equipment-tree-summary .equipment-tree-level,
+.equipment-tree-node-haidoi > .equipment-tree-summary .equipment-tree-count {
+  background: rgba(255, 255, 255, 0.16);
+  color: white;
+}
+
+.equipment-tree-toggle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+  background: #e8f4fb;
+  color: #0077b6;
+  font-weight: bold;
+}
+
+.equipment-tree-toggle:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.equipment-tree-select {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.equipment-tree-level {
+  justify-self: start;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e8f4fb;
+  color: #005f8f;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.equipment-tree-name {
+  min-width: 0;
+  font-weight: bold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.equipment-tree-count {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #edf2f7;
+  color: #475569;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.equipment-tree-children {
+  margin-left: 22px;
+  padding: 8px 0 2px 16px;
+  border-left: 2px solid #d9e6ef;
+  display: grid;
+  gap: 8px;
+}
+
+.selected-equipment-header {
+  margin-bottom: 14px;
+}
+
+.selected-equipment-header h3 {
+  margin: 0;
+  color: #003566;
+  font-size: 20px;
+}
+
+.selected-equipment-header p {
+  margin: 5px 0 0;
+  color: #536471;
+  font-size: 14px;
+}
+
 .trangbi-page .table-box table {
   width: 100%;
-  min-width: 1350px;
+  min-width: 1500px;
   border-collapse: collapse;
 }
 
@@ -467,6 +596,25 @@
 
   .trangbi-page .search-input {
     width: 100%;
+  }
+
+  .equipment-tree-summary {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .equipment-tree-toggle {
+    display: none;
+  }
+
+  .equipment-tree-select {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .equipment-tree-children {
+    margin-left: 10px;
+    padding-left: 12px;
   }
 
   .trangbi-page .equipment-selected-header {

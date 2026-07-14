@@ -15,6 +15,8 @@ const khoiMayRoutes = require("./routes/khoimay.routes");
 const thongSoKyThuatRoutes = require("./routes/thongsokythuat.routes");
 const lanDoThongSoRoutes = require("./routes/landothongso.routes");
 const nhatKyMoMayRoutes = require("./routes/nhatkymomay.routes");
+const keHoachBaoTriRoutes = require("./routes/kehoachbaotri.routes");
+const phieuCongNgheBaoTriRoutes = require("./routes/phieucongnghebaotri.routes");
 
 const app = express();
 
@@ -39,6 +41,8 @@ app.use("/api/khoimay", khoiMayRoutes);
 app.use("/api/thongsokythuat", thongSoKyThuatRoutes);
 app.use("/api/landothongso", lanDoThongSoRoutes);
 app.use("/api/nhatkymomay", nhatKyMoMayRoutes);
+app.use("/api/kehoachbaotri", keHoachBaoTriRoutes);
+app.use("/api/phieucongnghebaotri", phieuCongNgheBaoTriRoutes);
 
 app.listen(3000, () => {
     console.log("Server dang chay tai http://localhost:3000");

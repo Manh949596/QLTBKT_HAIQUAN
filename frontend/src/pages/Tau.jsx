@@ -130,7 +130,6 @@ function Tau() {
       <div className="page-header">
         <div>
           <h2>⚓ Quản lý Tàu, Ngành</h2>
-          <p>Quản lý danh sách tàu và bấm vào từng tàu để quản lý ngành trực thuộc.</p>
         </div>
 
         <div className="header-actions">

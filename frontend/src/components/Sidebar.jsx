@@ -21,6 +21,14 @@ const equipmentMenuItems = [
   }
 ];
 
+const normalizeRole = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Ä‘/g, "d");
+
 function Sidebar({
   page,
   setPage,
@@ -29,7 +37,8 @@ function Sidebar({
   equipmentPage,
   setEquipmentPage
 }) {
-  const isAdmin = ["Admin", "Quản trị viên"].includes(user?.ten_vai_tro);
+  const role = normalizeRole(user?.ten_vai_tro);
+  const isAdmin = role === "admin" || role.includes("quan tri");
 
   if (selectedTrangBi) {
     return (
@@ -80,13 +89,6 @@ function Sidebar({
       )}
 
       <div
-        className={`menu-item ${page === "haidoi" ? "active" : ""}`}
-        onClick={() => setPage("haidoi")}
-      >
-        Quản lý Hải đội
-      </div>
-
-      <div
         className={`menu-item ${page === "kehoach" ? "active" : ""}`}
         onClick={() => setPage("kehoach")}
       >
@@ -94,11 +96,27 @@ function Sidebar({
       </div>
 
       <div
-        className={`menu-item ${page === "tau" ? "active" : ""}`}
-        onClick={() => setPage("tau")}
+        className={`menu-item ${page === "kehoachbaotri" ? "active" : ""}`}
+        onClick={() => setPage("kehoachbaotri")}
       >
-        Quản lý Tàu, Ngành
+        Kế hoạch BQĐP - KSĐK
       </div>
+
+      <div
+        className={`menu-item ${page === "phieucongnghebaotri" ? "active" : ""}`}
+        onClick={() => setPage("phieucongnghebaotri")}
+      >
+        Phiếu công nghệ BQĐP - KSĐK
+      </div>
+
+      {isAdmin && (
+        <div
+          className={`menu-item ${page === "tau" || page === "haidoi" ? "active" : ""}`}
+          onClick={() => setPage("tau")}
+        >
+          Quản lý Hải đội, Tàu, Ngành
+        </div>
+      )}
 
       <div
         className={`menu-item ${page === "trangbi" ? "active" : ""}`}

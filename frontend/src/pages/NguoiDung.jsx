@@ -11,8 +11,13 @@ function NguoiDung({ user }) {
   const [nganh, setNganh] = useState([]);
 
   const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const usersPerPage = 5;
+  const [selectedBranch, setSelectedBranch] = useState({
+    type: "all",
+    id: "all",
+    level: "Tất cả",
+    name: "Tất cả tài khoản"
+  });
+  const [expandedNodes, setExpandedNodes] = useState(() => new Set(["luDoan:1"]));
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -31,33 +36,33 @@ function NguoiDung({ user }) {
     trang_thai: 1
   });
 
-  useEffect(() => {
-    if (!isAdmin) return;
-
-    loadUsers();
-    loadVaiTro();
-    loadDataPhanCap();
-  }, [isAdmin]);
-
   const loadUsers = async () => {
     const res = await axios.get("http://localhost:3000/api/nguoidung");
     setUsers(res.data);
   };
 
-  const loadVaiTro = async () => {
-    const res = await axios.get("http://localhost:3000/api/vaitro");
-    setVaiTro(res.data);
-  };
+  useEffect(() => {
+    if (!isAdmin) return;
 
-  const loadDataPhanCap = async () => {
-    const hd = await axios.get("http://localhost:3000/api/haidoi");
-    const t = await axios.get("http://localhost:3000/api/tau");
-    const n = await axios.get("http://localhost:3000/api/nganh");
+    const loadInitialData = async () => {
+      const [usersRes, vaiTroRes, haiDoiRes, tauRes, nganhRes] =
+        await Promise.all([
+          axios.get("http://localhost:3000/api/nguoidung"),
+          axios.get("http://localhost:3000/api/vaitro"),
+          axios.get("http://localhost:3000/api/haidoi"),
+          axios.get("http://localhost:3000/api/tau"),
+          axios.get("http://localhost:3000/api/nganh")
+        ]);
 
-    setHaiDoi(hd.data);
-    setTau(t.data);
-    setNganh(n.data);
-  };
+      setUsers(usersRes.data);
+      setVaiTro(vaiTroRes.data);
+      setHaiDoi(haiDoiRes.data);
+      setTau(tauRes.data);
+      setNganh(nganhRes.data);
+    };
+
+    loadInitialData();
+  }, [isAdmin]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -189,7 +194,6 @@ function NguoiDung({ user }) {
 
       resetForm();
       loadUsers();
-      setCurrentPage(1);
 
     } catch (err) {
       alert("Lỗi: " + (err.response?.data?.error || err.message));
@@ -240,14 +244,217 @@ function NguoiDung({ user }) {
 
     return (
       item.username?.toLowerCase().includes(keyword) ||
-      item.ho_ten?.toLowerCase().includes(keyword)
+      item.ho_ten?.toLowerCase().includes(keyword) ||
+      item.ten_vai_tro?.toLowerCase().includes(keyword) ||
+      item.ten_lu_doan?.toLowerCase().includes(keyword) ||
+      item.ten_hai_doi?.toLowerCase().includes(keyword) ||
+      item.ten_tau?.toLowerCase().includes(keyword) ||
+      item.ten_nganh?.toLowerCase().includes(keyword)
     );
   });
 
-  const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
-  const indexOfLastUser = currentPage * usersPerPage;
-  const indexOfFirstUser = indexOfLastUser - usersPerPage;
-  const currentUsers = filteredUsers.slice(indexOfFirstUser, indexOfLastUser);
+  const sortByName = (items, field) =>
+    [...items].sort((a, b) =>
+      String(a[field] || "").localeCompare(String(b[field] || ""), "vi")
+    );
+
+  const getTauDisplayName = (item, fallbackId = item?.tau_id) =>
+    item?.ten_tau || (item?.ky_hieu_tau ? `Tàu ${item.ky_hieu_tau}` : `Tàu ${fallbackId}`);
+
+  const buildUserTree = () => {
+    const luDoanMap = new Map();
+
+    const ensureLuDoan = (luDoanId, tenLuDoan) => {
+      const id = String(luDoanId || 1);
+
+      if (!luDoanMap.has(id)) {
+        luDoanMap.set(id, {
+          id,
+          name: tenLuDoan || `Lữ đoàn ${id}`,
+          haiDoi: new Map()
+        });
+      }
+
+      return luDoanMap.get(id);
+    };
+
+    const ensureHaiDoi = (luDoanNode, item) => {
+      const id = String(item.hai_doi_id);
+
+      if (!luDoanNode.haiDoi.has(id)) {
+        luDoanNode.haiDoi.set(id, {
+          ...item,
+          id,
+          name: item.ten_hai_doi || `Hải đội ${id}`,
+          tau: new Map()
+        });
+      }
+
+      return luDoanNode.haiDoi.get(id);
+    };
+
+    const ensureTau = (haiDoiNode, item) => {
+      const id = String(item.tau_id);
+
+      if (!haiDoiNode.tau.has(id)) {
+        haiDoiNode.tau.set(id, {
+          ...item,
+          id,
+          name: getTauDisplayName(item, id),
+          nganh: new Map()
+        });
+      }
+
+      return haiDoiNode.tau.get(id);
+    };
+
+    haiDoi.forEach((item) => {
+      const luDoanNode = ensureLuDoan(item.lu_doan_id, item.ten_lu_doan);
+      ensureHaiDoi(luDoanNode, item);
+    });
+
+    tau.forEach((item) => {
+      const matchedHaiDoi = haiDoi.find(
+        (hd) => String(hd.hai_doi_id) === String(item.hai_doi_id)
+      );
+      const luDoanNode = ensureLuDoan(
+        matchedHaiDoi?.lu_doan_id || 1,
+        matchedHaiDoi?.ten_lu_doan
+      );
+      const haiDoiNode = ensureHaiDoi(luDoanNode, {
+        ...matchedHaiDoi,
+        hai_doi_id: item.hai_doi_id,
+        ten_hai_doi: item.ten_hai_doi || matchedHaiDoi?.ten_hai_doi
+      });
+
+      ensureTau(haiDoiNode, item);
+    });
+
+    nganh.forEach((item) => {
+      const matchedTau = tau.find(
+        (tauItem) => String(tauItem.tau_id) === String(item.tau_id)
+      );
+      const matchedHaiDoi = haiDoi.find(
+        (hd) => String(hd.hai_doi_id) === String(matchedTau?.hai_doi_id)
+      );
+      const luDoanNode = ensureLuDoan(
+        matchedHaiDoi?.lu_doan_id || 1,
+        matchedHaiDoi?.ten_lu_doan
+      );
+      const haiDoiNode = ensureHaiDoi(luDoanNode, {
+        ...matchedHaiDoi,
+        hai_doi_id: matchedTau?.hai_doi_id,
+        ten_hai_doi: matchedTau?.ten_hai_doi || matchedHaiDoi?.ten_hai_doi
+      });
+      const tauNode = ensureTau(haiDoiNode, {
+        ...matchedTau,
+        tau_id: item.tau_id,
+        ten_tau: item.ten_tau || matchedTau?.ten_tau,
+        ky_hieu_tau: item.ky_hieu_tau || matchedTau?.ky_hieu_tau
+      });
+
+      tauNode.nganh.set(String(item.nganh_id), {
+        ...item,
+        id: String(item.nganh_id),
+        name: item.ten_nganh || `Ngành ${item.nganh_id}`
+      });
+    });
+
+    filteredUsers.forEach((item) => {
+      const luDoanNode = ensureLuDoan(item.lu_doan_id || 1, item.ten_lu_doan);
+
+      if (item.hai_doi_id) {
+        const haiDoiNode = ensureHaiDoi(luDoanNode, item);
+
+        if (item.tau_id) {
+          const tauNode = ensureTau(haiDoiNode, item);
+
+          if (item.nganh_id) {
+            tauNode.nganh.set(String(item.nganh_id), {
+              id: String(item.nganh_id),
+              name: item.ten_nganh || `Ngành ${item.nganh_id}`
+            });
+          }
+        }
+      }
+    });
+
+    return Array.from(luDoanMap.values()).sort((a, b) =>
+      a.name.localeCompare(b.name, "vi")
+    );
+  };
+
+  const userTree = buildUserTree();
+  const isSearching = search.trim().length > 0;
+
+  const getBranchKey = (type, id) => `${type}:${id}`;
+
+  const isBranchSelected = (branch) =>
+    selectedBranch.type === branch.type &&
+    String(selectedBranch.id) === String(branch.id);
+
+  const isNodeExpanded = (key) => isSearching || expandedNodes.has(key);
+
+  const toggleNode = (key) => {
+    setExpandedNodes((prev) => {
+      const next = new Set(prev);
+
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+
+      return next;
+    });
+  };
+
+  const getUsersForBranch = (branch) =>
+    filteredUsers.filter((item) => {
+      if (branch.type === "all") return true;
+
+      if (branch.type === "luDoan") {
+        return String(item.lu_doan_id || 1) === String(branch.id);
+      }
+
+      if (branch.type === "haiDoi") {
+        return String(item.hai_doi_id) === String(branch.id);
+      }
+
+      if (branch.type === "tau") {
+        return String(item.tau_id) === String(branch.id);
+      }
+
+      return String(item.nganh_id) === String(branch.id);
+    });
+
+  const selectedUsers = getUsersForBranch(selectedBranch);
+
+  const getTotalUsersInBranch = (branch) =>
+    getUsersForBranch(branch).length;
+
+  const renderBranchHeader = ({ level, name, total, branch, nodeKey, hasChildren }) => (
+    <div className={`tree-summary ${isBranchSelected(branch) ? "selected" : ""}`}>
+      <button
+        type="button"
+        className="tree-toggle"
+        disabled={!hasChildren}
+        onClick={() => toggleNode(nodeKey)}
+      >
+        {hasChildren && isNodeExpanded(nodeKey) ? "▾" : "▸"}
+      </button>
+
+      <button
+        type="button"
+        className="tree-select"
+        onClick={() => setSelectedBranch({ ...branch, level, name })}
+      >
+        <span className="tree-level">{level}</span>
+        <span className="tree-name">{name}</span>
+        <span className="tree-count">{total} tài khoản</span>
+      </button>
+    </div>
+  );
 
   if (!isAdmin) {
     return (
@@ -272,12 +479,9 @@ function NguoiDung({ user }) {
           <input
             className="search-input"
             type="text"
-            placeholder="Tìm tài khoản hoặc họ tên..."
+            placeholder="Tìm tài khoản, họ tên hoặc đơn vị..."
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setCurrentPage(1);
-            }}
+            onChange={(e) => setSearch(e.target.value)}
           />
 
           <button
@@ -345,7 +549,7 @@ function NguoiDung({ user }) {
                   <option value="">-- Chọn tàu --</option>
                   {filteredTau.map((item) => (
                     <option key={item.tau_id} value={item.tau_id}>
-                      {item.ten_tau} - {item.ky_hieu_tau}
+                      {getTauDisplayName(item)}
                     </option>
                   ))}
                 </select>
@@ -449,7 +653,168 @@ function NguoiDung({ user }) {
         </div>
       )}
 
-      <div className="table-box">
+      <div className="tree-box">
+        {filteredUsers.length > 0 ? (
+          <div className="org-tree">
+            <div className="tree-node">
+              {renderBranchHeader({
+                level: "Tất cả",
+                name: "Tất cả tài khoản",
+                total: filteredUsers.length,
+                branch: { type: "all", id: "all" },
+                nodeKey: "all:all",
+                hasChildren: false
+              })}
+            </div>
+
+            {userTree.map((luDoanNode) => {
+              const luDoanKey = getBranchKey("luDoan", luDoanNode.id);
+              const haiDoiNodes = sortByName(
+                Array.from(luDoanNode.haiDoi.values()),
+                "name"
+              ).filter(
+                (haiDoiNode) =>
+                  getTotalUsersInBranch({
+                    type: "haiDoi",
+                    id: haiDoiNode.id
+                  }) > 0
+              );
+
+              return (
+                <div className="tree-node tree-node-ludoan" key={luDoanNode.id}>
+                  {renderBranchHeader({
+                    level: "Lữ đoàn",
+                    name: luDoanNode.name,
+                    total: getTotalUsersInBranch({
+                      type: "luDoan",
+                      id: luDoanNode.id
+                    }),
+                    branch: { type: "luDoan", id: luDoanNode.id },
+                    nodeKey: luDoanKey,
+                    hasChildren: haiDoiNodes.length > 0
+                  })}
+
+                  {isNodeExpanded(luDoanKey) && (
+                    <div className="tree-children">
+                      {haiDoiNodes.map((haiDoiNode) => {
+                        const haiDoiKey = getBranchKey("haiDoi", haiDoiNode.id);
+                        const tauNodes = sortByName(
+                          Array.from(haiDoiNode.tau.values()),
+                          "name"
+                        ).filter(
+                          (tauNode) =>
+                            getTotalUsersInBranch({
+                              type: "tau",
+                              id: tauNode.id
+                            }) > 0
+                        );
+
+                        return (
+                          <div className="tree-node" key={haiDoiNode.id}>
+                            {renderBranchHeader({
+                              level: "Hải đội",
+                              name: haiDoiNode.name,
+                              total: getTotalUsersInBranch({
+                                type: "haiDoi",
+                                id: haiDoiNode.id
+                              }),
+                              branch: { type: "haiDoi", id: haiDoiNode.id },
+                              nodeKey: haiDoiKey,
+                              hasChildren: tauNodes.length > 0
+                            })}
+
+                            {isNodeExpanded(haiDoiKey) && (
+                              <div className="tree-children">
+                                {tauNodes.map((tauNode) => {
+                                  const tauKey = getBranchKey("tau", tauNode.id);
+                                  const nganhNodes = sortByName(
+                                    Array.from(tauNode.nganh.values()),
+                                    "name"
+                                  ).filter(
+                                    (nganhNode) =>
+                                      getTotalUsersInBranch({
+                                        type: "nganh",
+                                        id: nganhNode.id
+                                      }) > 0
+                                  );
+
+                                  return (
+                                    <div className="tree-node" key={tauNode.id}>
+                                      {renderBranchHeader({
+                                        level: "Tàu",
+                                        name: tauNode.name,
+                                        total: getTotalUsersInBranch({
+                                          type: "tau",
+                                          id: tauNode.id
+                                        }),
+                                        branch: { type: "tau", id: tauNode.id },
+                                        nodeKey: tauKey,
+                                        hasChildren: nganhNodes.length > 0
+                                      })}
+
+                                      {isNodeExpanded(tauKey) && (
+                                        <div className="tree-children">
+                                          {nganhNodes.map((nganhNode) => {
+                                            const nganhKey = getBranchKey(
+                                              "nganh",
+                                              nganhNode.id
+                                            );
+
+                                            return (
+                                              <div
+                                                className="tree-node tree-node-nganh"
+                                                key={nganhNode.id}
+                                              >
+                                                {renderBranchHeader({
+                                                  level: "Ngành",
+                                                  name: nganhNode.name,
+                                                  total: getTotalUsersInBranch({
+                                                    type: "nganh",
+                                                    id: nganhNode.id
+                                                  }),
+                                                  branch: {
+                                                    type: "nganh",
+                                                    id: nganhNode.id
+                                                  },
+                                                  nodeKey: nganhKey,
+                                                  hasChildren: false
+                                                })}
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="empty-row">
+            Không tìm thấy người dùng phù hợp
+          </div>
+        )}
+      </div>
+
+      <div className="table-box selected-users-box">
+        <div className="selected-users-header">
+          <div>
+            <h3>{selectedBranch.name}</h3>
+            <p>
+              {selectedBranch.level} - {selectedUsers.length} tài khoản
+            </p>
+          </div>
+        </div>
+
         <table>
           <thead>
             <tr>
@@ -467,8 +832,8 @@ function NguoiDung({ user }) {
           </thead>
 
           <tbody>
-            {currentUsers.length > 0 ? (
-              currentUsers.map((item) => (
+            {selectedUsers.length > 0 ? (
+              selectedUsers.map((item) => (
                 <tr key={item.user_id}>
                   <td>{item.user_id}</td>
                   <td>{item.username}</td>
@@ -514,32 +879,12 @@ function NguoiDung({ user }) {
             ) : (
               <tr>
                 <td colSpan="10" className="empty-row">
-                  Không tìm thấy người dùng phù hợp
+                  Không có tài khoản trong mục đang chọn
                 </td>
               </tr>
             )}
           </tbody>
         </table>
-
-        <div className="pagination">
-          <button
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage(currentPage - 1)}
-          >
-            Trước
-          </button>
-
-          <span>
-            Trang {currentPage} / {totalPages || 1}
-          </span>
-
-          <button
-            disabled={currentPage === totalPages || totalPages === 0}
-            onClick={() => setCurrentPage(currentPage + 1)}
-          >
-            Sau
-          </button>
-        </div>
       </div>
     </div>
   );

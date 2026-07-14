@@ -41,12 +41,15 @@ const selectTrangBiSql = `
         tb.nam_san_xuat,
         tb.tinh_trang,
         tb.ghi_chu,
+        t.hai_doi_id,
         t.ten_tau,
         t.ky_hieu_tau,
+        hd.ten_hai_doi,
         n.ten_nganh,
         nd.ho_ten AS nguoi_phu_trach
     FROM TrangBiKyThuat tb
     LEFT JOIN Tau t ON tb.tau_id = t.tau_id
+    LEFT JOIN HaiDoi hd ON t.hai_doi_id = hd.hai_doi_id
     LEFT JOIN Nganh n ON tb.nganh_id = n.nganh_id
     LEFT JOIN NguoiDung nd ON tb.nguoi_phu_trach_id = nd.user_id
 `;

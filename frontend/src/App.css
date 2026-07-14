@@ -368,9 +368,9 @@ body {
   background: #003566;
   color: white;
   display: grid;
-  grid-template-columns: 320px 1fr 320px;
+  grid-template-columns: 360px 1fr 420px;
   align-items: center;
-  padding: 0 25px;
+  padding: 0 22px 0 25px;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
 }
 
@@ -390,7 +390,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 18px;
+  min-width: 0;
 }
 
 .avatar {
@@ -408,21 +409,27 @@ body {
 
 .user-text {
   text-align: right;
+  min-width: 130px;
+  max-width: 190px;
+  line-height: 1.25;
 }
 
 .user-name {
   font-weight: bold;
   font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .user-role {
   font-size: 13px;
   color: #ffd60a;
+  margin-top: 4px;
 }
 
 .logout-btn {
   width: auto;
-  padding: 8px 14px;
+  min-width: 82px;
+  padding: 10px 16px;
   background: #ffffff;
   color: #003566;
   border-radius: 6px;

@@ -1,23 +1,49 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 
-function ThongBaoBell({ user, onOpenKeHoach }) {
+function ThongBaoBell({ user, onOpenKeHoach, onOpenKeHoachBaoQuan }) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const wrapperRef = useRef(null);
 
   useEffect(() => {
     if (!user?.user_id) return;
+
+    const loadNotifications = async () => {
+      try {
+        const res = await axios.get(`http://localhost:3000/api/thongbao/${user.user_id}`);
+        setNotifications(Array.isArray(res.data) ? res.data : []);
+      } catch {
+        setNotifications([]);
+      }
+    };
+
     loadNotifications();
   }, [user?.user_id]);
 
-  const loadNotifications = async () => {
-    try {
-      const res = await axios.get(`http://localhost:3000/api/thongbao/${user.user_id}`);
-      setNotifications(Array.isArray(res.data) ? res.data : []);
-    } catch (err) {
-      setNotifications([]);
-    }
-  };
+  useEffect(() => {
+    if (!open) return;
+
+    const handleClickOutside = (event) => {
+      if (!wrapperRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
 
   const unreadCount = useMemo(() => {
     return notifications.filter((item) => !item.da_xem).length;
@@ -37,7 +63,7 @@ function ThongBaoBell({ user, onOpenKeHoach }) {
             : notification
         )
       );
-    } catch (err) {
+    } catch {
       // Giữ UI hiện tại nếu backend chưa cập nhật được.
     }
   };
@@ -49,12 +75,19 @@ function ThongBaoBell({ user, onOpenKeHoach }) {
 
   const openNotificationTarget = async (item) => {
     await markAsRead(item);
+    setNotifications((prev) =>
+      prev.filter((notification) => notification.thong_bao_id !== item.thong_bao_id)
+    );
+    setOpen(false);
 
     if (item.doi_tuong_loai === "KeHoachKyThuat" && item.doi_tuong_id) {
       onOpenKeHoach?.(item.doi_tuong_id, {
         action: item.loai_thong_bao === "KE_HOACH_TU_CHOI" ? "edit" : null
       });
-      setOpen(false);
+    }
+
+    if (item.doi_tuong_loai === "KeHoachBaoQuan" && item.doi_tuong_id) {
+      onOpenKeHoachBaoQuan?.(item.doi_tuong_id);
     }
   };
 
@@ -66,7 +99,9 @@ function ThongBaoBell({ user, onOpenKeHoach }) {
         nguoi_phe_duyet_id: user.user_id
       });
       await markAsRead(item);
-      await loadNotifications();
+      setNotifications((prev) =>
+        prev.filter((notification) => notification.thong_bao_id !== item.thong_bao_id)
+      );
       onOpenKeHoach?.(item.doi_tuong_id);
       setOpen(false);
       alert("Đã phê duyệt kế hoạch");
@@ -81,7 +116,9 @@ function ThongBaoBell({ user, onOpenKeHoach }) {
     try {
       await axios.put(`http://localhost:3000/api/kehoach/tuchoi/${item.doi_tuong_id}`);
       await markAsRead(item);
-      await loadNotifications();
+      setNotifications((prev) =>
+        prev.filter((notification) => notification.thong_bao_id !== item.thong_bao_id)
+      );
       onOpenKeHoach?.(item.doi_tuong_id);
       setOpen(false);
       alert("Đã từ chối kế hoạch");
@@ -111,7 +148,7 @@ function ThongBaoBell({ user, onOpenKeHoach }) {
   if (!user?.user_id) return null;
 
   return (
-    <div className="notification-wrapper">
+    <div className="notification-wrapper" ref={wrapperRef}>
       <button
         type="button"
         className="notification-btn"

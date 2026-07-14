@@ -1,0 +1,48 @@
+.quanly-haidoi-tau-page {
+  width: 100%;
+}
+
+.module-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 22px;
+  background: #dce8f2;
+  border: 1px solid #c7d8e6;
+  border-radius: 8px;
+}
+
+.module-tabs button {
+  width: auto;
+  min-width: 120px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #003566;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.module-tabs button.active {
+  background: #003566;
+  color: white;
+  box-shadow: 0 2px 8px rgba(0, 53, 102, 0.2);
+}
+
+.module-tab-panel {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .module-tabs {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  .module-tabs button {
+    width: 100%;
+  }
+}

@@ -2,9 +2,10 @@ import { useState } from "react";
 import Sidebar from "../components/Sidebar";
 import ThongBaoBell from "../components/ThongBaoBell";
 import NguoiDung from "./NguoiDung";
-import HaiDoi from "./HaiDoi";
-import Tau from "./Tau";
+import QuanLyHaiDoiTau from "./QuanLyHaiDoiTau";
 import KeHoach from "./KeHoach";
+import KeHoachBaoQuan from "./KeHoachBaoQuan";
+import PhieuCongNgheBaoQuan from "./PhieuCongNgheBaoQuan";
 import TrangBiKyThuat from "./TrangBiKyThuat";
 import "./Dashboard.css";
 
@@ -12,6 +13,7 @@ function Dashboard({ user, setUser }) {
   const [page, setPage] = useState("dashboard");
   const [focusPlanId, setFocusPlanId] = useState(null);
   const [focusPlanAction, setFocusPlanAction] = useState(null);
+  const [focusBaoQuanPlanId, setFocusBaoQuanPlanId] = useState(null);
   const [selectedTrangBi, setSelectedTrangBi] = useState(null);
   const [equipmentPage, setEquipmentPage] = useState("khoimay");
   const isAdmin = ["Admin", "Quản trị viên"].includes(user?.ten_vai_tro);
@@ -42,6 +44,13 @@ function Dashboard({ user, setUser }) {
     setPage("kehoach");
   };
 
+  const openKeHoachBaoQuanFromNotification = (planId) => {
+    setSelectedTrangBi(null);
+    setEquipmentPage("khoimay");
+    setFocusBaoQuanPlanId(planId);
+    setPage("kehoachbaotri");
+  };
+
   return (
     <div className="admin-page">
       <div className="top-navbar">
@@ -55,6 +64,7 @@ function Dashboard({ user, setUser }) {
           <ThongBaoBell
             user={user}
             onOpenKeHoach={openKeHoachFromNotification}
+            onOpenKeHoachBaoQuan={openKeHoachBaoQuanFromNotification}
           />
 
           <div className="avatar">👤</div>
@@ -106,8 +116,8 @@ function Dashboard({ user, setUser }) {
           )}
 
           {page === "nguoidung" && isAdmin && <NguoiDung user={user} />}
-          {page === "haidoi" && <HaiDoi />}
-          {page === "tau" && <Tau />}
+          {page === "haidoi" && <QuanLyHaiDoiTau initialTab="haidoi" />}
+          {page === "tau" && <QuanLyHaiDoiTau />}
           {page === "trangbi" && (
             <TrangBiKyThuat
               user={user}
@@ -128,6 +138,14 @@ function Dashboard({ user, setUser }) {
               }}
             />
           )}
+          {page === "kehoachbaotri" && (
+            <KeHoachBaoQuan
+              user={user}
+              focusPlanId={focusBaoQuanPlanId}
+              onFocusHandled={() => setFocusBaoQuanPlanId(null)}
+            />
+          )}
+          {page === "phieucongnghebaotri" && <PhieuCongNgheBaoQuan user={user} />}
         </div>
       </div>
     </div>

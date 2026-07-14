@@ -89,7 +89,6 @@ function HaiDoi() {
       <div className="page-header">
         <div>
           <h2>🚢 Quản lý Hải đội</h2>
-          <p>Quản lý các hải đội trực thuộc Lữ đoàn 175.</p>
         </div>
 
         <button

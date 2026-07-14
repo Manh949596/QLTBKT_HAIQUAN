@@ -15,11 +15,14 @@ router.get("/:userId", async (req, res) => {
       .query(`
         SELECT 
           tb.*,
-          kh.trang_thai AS trang_thai_ke_hoach
+          COALESCE(kh.trang_thai, khbq.trang_thai) AS trang_thai_ke_hoach
         FROM ThongBao tb
         LEFT JOIN KeHoachKyThuat kh
           ON tb.doi_tuong_loai = N'KeHoachKyThuat'
           AND tb.doi_tuong_id = kh.plan_id
+        LEFT JOIN KeHoachBaoQuan khbq
+          ON tb.doi_tuong_loai = N'KeHoachBaoQuan'
+          AND tb.doi_tuong_id = khbq.plan_id
         WHERE tb.nguoi_nhan_id = @userId
         ORDER BY tb.thong_bao_id DESC
       `);

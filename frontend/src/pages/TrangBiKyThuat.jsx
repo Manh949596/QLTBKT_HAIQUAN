@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import DangKyTinhNangKyChienThuat from "./DangKyTinhNangKyChienThuat";
 import DangKyThamSoVaKetQua from "./DangKyThamSoVaKetQua";
@@ -39,6 +39,13 @@ function TrangBiKyThuat({
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [assigningItem, setAssigningItem] = useState(null);
+  const [selectedBranch, setSelectedBranch] = useState({
+    type: "all",
+    id: "all",
+    level: "Tất cả",
+    name: "Tất cả trang bị"
+  });
+  const [expandedNodes, setExpandedNodes] = useState(() => new Set(["all:all"]));
   const itemsPerPage = 5;
 
   const isTruongNganh = [
@@ -61,18 +68,32 @@ function TrangBiKyThuat({
     ghi_chu: ""
   });
 
-  useEffect(() => {
-    loadTrangBi();
-  }, [user]);
+  const enrichTrangBiWithTau = (items, tauItems) =>
+    items.map((item) => {
+      const matchedTau = tauItems.find(
+        (tauItem) => String(tauItem.tau_id) === String(item.tau_id)
+      );
 
-  const loadTrangBi = async () => {
+      return {
+        ...item,
+        hai_doi_id: item.hai_doi_id || matchedTau?.hai_doi_id,
+        ten_hai_doi: item.ten_hai_doi || matchedTau?.ten_hai_doi,
+        ten_tau: item.ten_tau || matchedTau?.ten_tau,
+        ky_hieu_tau: item.ky_hieu_tau || matchedTau?.ky_hieu_tau
+      };
+    });
+
+  const loadTrangBi = useCallback(async () => {
     if (!user?.user_id) return;
+
+    const tauRes = await axios.get("http://localhost:3000/api/tau");
+    const tauItems = tauRes.data;
 
     if (isTruongNganh && user.nganh_id) {
       const res = await axios.get(
         `http://localhost:3000/api/trangbi/nganh/${user.nganh_id}`
       );
-      setTrangBi(res.data);
+      setTrangBi(enrichTrangBiWithTau(res.data, tauItems));
       return;
     }
 
@@ -83,13 +104,17 @@ function TrangBiKyThuat({
           ten_vai_tro: user.ten_vai_tro
         }
       });
-      setTrangBi(res.data);
+      setTrangBi(enrichTrangBiWithTau(res.data, tauItems));
       return;
     }
 
     const res = await axios.get("http://localhost:3000/api/trangbi");
-    setTrangBi(res.data);
-  };
+    setTrangBi(enrichTrangBiWithTau(res.data, tauItems));
+  }, [isNhanVienKyThuat, isTruongNganh, user]);
+
+  useEffect(() => {
+    loadTrangBi();
+  }, [loadTrangBi]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -190,6 +215,14 @@ function TrangBiKyThuat({
     onSelectTrangBi(item);
   };
 
+  const getTauDisplayName = (item, fallbackId = item?.tau_id) =>
+    item?.ten_tau || (item?.ky_hieu_tau ? `Tàu ${item.ky_hieu_tau}` : `Tàu ${fallbackId}`);
+
+  const sortByName = (items, field) =>
+    [...items].sort((a, b) =>
+      String(a[field] || "").localeCompare(String(b[field] || ""), "vi")
+    );
+
   const filteredTrangBi = trangBi.filter((item) => {
     const keyword = search.toLowerCase().trim();
 
@@ -198,14 +231,119 @@ function TrangBiKyThuat({
       item.ten_trang_bi?.toLowerCase().includes(keyword) ||
       item.loai_trang_bi?.toLowerCase().includes(keyword) ||
       item.vi_tri_lap_dat?.toLowerCase().includes(keyword) ||
+      item.ten_hai_doi?.toLowerCase().includes(keyword) ||
+      item.ten_tau?.toLowerCase().includes(keyword) ||
+      item.ten_nganh?.toLowerCase().includes(keyword) ||
       item.tinh_trang?.toLowerCase().includes(keyword)
     );
   });
 
-  const totalPages = Math.ceil(filteredTrangBi.length / itemsPerPage);
+  const getBranchKey = (type, id) => `${type}:${id}`;
+
+  const isBranchSelected = (branch) =>
+    selectedBranch.type === branch.type &&
+    String(selectedBranch.id) === String(branch.id);
+
+  const isNodeExpanded = (key) => expandedNodes.has(key);
+
+  const toggleNode = (key) => {
+    setExpandedNodes((prev) => {
+      const next = new Set(prev);
+
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+
+      return next;
+    });
+  };
+
+  const getEquipmentForBranch = (branch) =>
+    filteredTrangBi.filter((item) => {
+      if (branch.type === "all") return true;
+
+      if (branch.type === "haiDoi") {
+        return String(item.hai_doi_id || "unknown") === String(branch.id);
+      }
+
+      return String(item.tau_id || "unknown") === String(branch.id);
+    });
+
+  const getTotalEquipmentInBranch = (branch) =>
+    getEquipmentForBranch(branch).length;
+
+  const buildEquipmentTree = () => {
+    const haiDoiMap = new Map();
+
+    const ensureHaiDoi = (item) => {
+      const id = String(item.hai_doi_id || "unknown");
+
+      if (!haiDoiMap.has(id)) {
+        haiDoiMap.set(id, {
+          id,
+          name: item.ten_hai_doi || "Chưa xác định hải đội",
+          tau: new Map()
+        });
+      }
+
+      return haiDoiMap.get(id);
+    };
+
+    const ensureTau = (haiDoiNode, item) => {
+      const id = String(item.tau_id || "unknown");
+
+      if (!haiDoiNode.tau.has(id)) {
+        haiDoiNode.tau.set(id, {
+          id,
+          name: getTauDisplayName(item, id)
+        });
+      }
+
+      return haiDoiNode.tau.get(id);
+    };
+
+    filteredTrangBi.forEach((item) => {
+      const haiDoiNode = ensureHaiDoi(item);
+      ensureTau(haiDoiNode, item);
+    });
+
+    return sortByName(Array.from(haiDoiMap.values()), "name");
+  };
+
+  const equipmentTree = buildEquipmentTree();
+  const selectedEquipment = getEquipmentForBranch(selectedBranch);
+  const totalPages = Math.ceil(selectedEquipment.length / itemsPerPage);
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = filteredTrangBi.slice(indexOfFirstItem, indexOfLastItem);
+  const currentItems = selectedEquipment.slice(indexOfFirstItem, indexOfLastItem);
+
+  const renderBranchHeader = ({ level, name, total, branch, nodeKey, hasChildren }) => (
+    <div className={`equipment-tree-summary ${isBranchSelected(branch) ? "selected" : ""}`}>
+      <button
+        type="button"
+        className="equipment-tree-toggle"
+        disabled={!hasChildren}
+        onClick={() => toggleNode(nodeKey)}
+      >
+        {hasChildren && isNodeExpanded(nodeKey) ? "▾" : "▸"}
+      </button>
+
+      <button
+        type="button"
+        className="equipment-tree-select"
+        onClick={() => {
+          setSelectedBranch({ ...branch, level, name });
+          setCurrentPage(1);
+        }}
+      >
+        <span className="equipment-tree-level">{level}</span>
+        <span className="equipment-tree-name">{name}</span>
+        <span className="equipment-tree-count">{total} trang bị</span>
+      </button>
+    </div>
+  );
 
   const renderEquipmentContent = () => {
     if (equipmentPage === "khoimay") {
@@ -249,13 +387,9 @@ function TrangBiKyThuat({
       <div className={`page-header ${selectedTrangBi ? "equipment-selected-header" : ""}`}>
         <div>
           <h2>{"Trang bị kỹ thuật"}</h2>
-          <p>
-            {selectedTrangBi
-              ? `${selectedTrangBi.ma_trang_bi} - ${selectedTrangBi.ten_trang_bi}`
-              : isNhanVienKyThuat
-                ? "Danh sách trang bị được phân công cho nhân viên kỹ thuật."
-                : "Quản lý trang bị kỹ thuật thuộc ngành của trưởng ngành."}
-          </p>
+          {selectedTrangBi && (
+            <p>{`${selectedTrangBi.ma_trang_bi} - ${selectedTrangBi.ten_trang_bi}`}</p>
+          )}
         </div>
 
         <div className="header-actions">
@@ -298,13 +432,6 @@ function TrangBiKyThuat({
       {isTruongNganh && !canManage && (
         <div className="notice-box">
           Tài khoản trưởng ngành chưa có thông tin tàu hoặc ngành. Vui lòng đăng nhập lại sau khi tài khoản được gán đúng tàu, ngành.
-        </div>
-      )}
-
-      {canManage && !selectedTrangBi && (
-        <div className="scope-box">
-          <span>Tàu: {user.ten_tau || user.tau_id}</span>
-          <span>Ngành: {user.ten_nganh || user.nganh_id}</span>
         </div>
       )}
 
@@ -427,13 +554,95 @@ function TrangBiKyThuat({
       )}
 
       {!selectedTrangBi && (
+        <div className="equipment-tree-box">
+          {filteredTrangBi.length > 0 ? (
+            <div className="equipment-org-tree">
+              <div className="equipment-tree-node">
+                {renderBranchHeader({
+                  level: "Tất cả",
+                  name: "Tất cả trang bị",
+                  total: filteredTrangBi.length,
+                  branch: { type: "all", id: "all" },
+                  nodeKey: "all:all",
+                  hasChildren: false
+                })}
+              </div>
+
+              {equipmentTree.map((haiDoiNode) => {
+                const haiDoiKey = getBranchKey("haiDoi", haiDoiNode.id);
+                const tauNodes = sortByName(
+                  Array.from(haiDoiNode.tau.values()),
+                  "name"
+                ).filter(
+                  (tauNode) =>
+                    getTotalEquipmentInBranch({
+                      type: "tau",
+                      id: tauNode.id
+                    }) > 0
+                );
+
+                return (
+                  <div className="equipment-tree-node equipment-tree-node-haidoi" key={haiDoiNode.id}>
+                    {renderBranchHeader({
+                      level: "Hải đội",
+                      name: haiDoiNode.name,
+                      total: getTotalEquipmentInBranch({
+                        type: "haiDoi",
+                        id: haiDoiNode.id
+                      }),
+                      branch: { type: "haiDoi", id: haiDoiNode.id },
+                      nodeKey: haiDoiKey,
+                      hasChildren: tauNodes.length > 0
+                    })}
+
+                    {isNodeExpanded(haiDoiKey) && (
+                      <div className="equipment-tree-children">
+                        {tauNodes.map((tauNode) => (
+                          <div className="equipment-tree-node" key={tauNode.id}>
+                            {renderBranchHeader({
+                              level: "Tàu",
+                              name: tauNode.name,
+                              total: getTotalEquipmentInBranch({
+                                type: "tau",
+                                id: tauNode.id
+                              }),
+                              branch: { type: "tau", id: tauNode.id },
+                              nodeKey: getBranchKey("tau", tauNode.id),
+                              hasChildren: false
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="empty-row">
+              Không tìm thấy trang bị kỹ thuật phù hợp
+            </div>
+          )}
+        </div>
+      )}
+
+      {!selectedTrangBi && (
       <div className="table-box">
+        <div className="selected-equipment-header">
+          <h3>{selectedBranch.name}</h3>
+          <p>
+            {selectedBranch.level} - {selectedEquipment.length} trang bị
+          </p>
+        </div>
+
         <table>
           <thead>
             <tr>
               <th>ID</th>
               <th>Mã</th>
               <th>Tên trang bị</th>
+              <th>Hải đội</th>
+              <th>Tàu</th>
               <th>Loại</th>
               <th>Vị trí</th>
               <th>Nước SX</th>
@@ -455,6 +664,8 @@ function TrangBiKyThuat({
                   <td>{item.trang_bi_id}</td>
                   <td>{item.ma_trang_bi}</td>
                   <td>{item.ten_trang_bi}</td>
+                  <td>{item.ten_hai_doi || "-"}</td>
+                  <td>{getTauDisplayName(item)}</td>
                   <td>{item.loai_trang_bi || "-"}</td>
                   <td>{item.vi_tri_lap_dat || "-"}</td>
                   <td>{item.nuoc_san_xuat || "-"}</td>
@@ -498,7 +709,7 @@ function TrangBiKyThuat({
               ))
             ) : (
               <tr>
-                <td colSpan={canManage ? "10" : "9"} className="empty-row">
+                <td colSpan={canManage ? "12" : "11"} className="empty-row">
                   Không tìm thấy trang bị kỹ thuật phù hợp
                 </td>
               </tr>
