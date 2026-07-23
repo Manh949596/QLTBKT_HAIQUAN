@@ -1,11 +1,27 @@
 const { sql } = require("../config/db");
 
+function normalizeRole(roleName = "") {
+    return String(roleName || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Ä‘/g, "d")
+        .replace(/Ã„â€˜/g, "d")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
 function isTruongNganh(roleName = "") {
-    return ["Trưởng ngành", "TrÆ°á»Ÿng ngÃ nh"].includes(roleName);
+    return normalizeRole(roleName).includes("truong nganh");
 }
 
 function isNhanVienKyThuat(roleName = "") {
-    return ["Nhân viên kỹ thuật", "NhÃ¢n viÃªn ká»¹ thuáº­t"].includes(roleName);
+    return normalizeRole(roleName).includes("nhan vien ky thuat");
+}
+
+function isThuyenTruong(roleName = "") {
+    return normalizeRole(roleName).includes("thuyen truong");
 }
 
 async function ensurePhanCongTable(pool) {
@@ -32,7 +48,9 @@ async function ensurePhanCongTable(pool) {
     `);
 }
 
-async function getTrangBiAccess(pool, userId, trangBiId) {
+async function getTrangBiAccess(pool, userId, trangBiId, options = {}) {
+    const mode = options.mode || "write";
+
     if (!userId || !trangBiId) {
         return {
             allowed: false,
@@ -46,6 +64,7 @@ async function getTrangBiAccess(pool, userId, trangBiId) {
         .query(`
             SELECT
                 nd.user_id,
+                nd.tau_id,
                 nd.nganh_id,
                 vt.ten_vai_tro
             FROM NguoiDung nd
@@ -65,7 +84,7 @@ async function getTrangBiAccess(pool, userId, trangBiId) {
     const trangBiResult = await pool.request()
         .input("trang_bi_id", sql.Int, trangBiId)
         .query(`
-            SELECT trang_bi_id, nganh_id
+            SELECT trang_bi_id, tau_id, nganh_id
             FROM TrangBiKyThuat
             WHERE trang_bi_id = @trang_bi_id
         `);
@@ -83,6 +102,19 @@ async function getTrangBiAccess(pool, userId, trangBiId) {
 
     if (isTruongNganh(user.ten_vai_tro) && Number(user.nganh_id) === Number(trangBi.nganh_id)) {
         return { allowed: true, user, trangBi };
+    }
+
+    if (
+        mode === "read" &&
+        isThuyenTruong(user.ten_vai_tro) &&
+        Number(user.tau_id) === Number(trangBi.tau_id)
+    ) {
+        return {
+            allowed: true,
+            readOnly: true,
+            user,
+            trangBi
+        };
     }
 
     if (isNhanVienKyThuat(user.ten_vai_tro)) {
@@ -117,5 +149,8 @@ function getRequestUserId(req) {
 
 module.exports = {
     getTrangBiAccess,
-    getRequestUserId
+    getRequestUserId,
+    isNhanVienKyThuat,
+    isThuyenTruong,
+    isTruongNganh
 };

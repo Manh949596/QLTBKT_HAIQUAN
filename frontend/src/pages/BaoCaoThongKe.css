@@ -1,0 +1,414 @@
+.report-page {
+  color: #172033;
+}
+
+.report-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.report-header h2 {
+  margin: 0 0 6px;
+  color: #003566;
+  font-size: 26px;
+}
+
+.report-header p {
+  margin: 0;
+  color: #536471;
+}
+
+.report-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.report-actions label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #536471;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.report-actions input {
+  height: 38px;
+  min-width: 150px;
+  border: 1px solid #cfd7e3;
+  border-radius: 6px;
+  padding: 0 10px;
+  color: #172033;
+  background: #fff;
+}
+
+.report-actions button,
+.inventory-toolbar button {
+  height: 38px;
+  border: none;
+  border-radius: 6px;
+  padding: 0 14px;
+  background: #003566;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.report-actions button:disabled,
+.inventory-toolbar button:disabled {
+  background: #90a1b8;
+  cursor: not-allowed;
+}
+
+.report-alert {
+  margin-bottom: 14px;
+  border: 1px solid #f1b8b8;
+  border-radius: 8px;
+  background: #fff1f1;
+  color: #a42b2b;
+  padding: 12px 14px;
+  font-weight: 700;
+}
+
+.report-scope {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(160px, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid #d9e0ea;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  background: #d9e0ea;
+}
+
+.report-scope div {
+  background: #fff;
+  padding: 12px 14px;
+}
+
+.report-scope span,
+.report-stat span {
+  display: block;
+  margin-bottom: 5px;
+  color: #66758a;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.report-scope strong {
+  color: #172033;
+}
+
+.report-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.report-stat {
+  border: 1px solid #d9e0ea;
+  border-radius: 8px;
+  background: #fff;
+  padding: 16px;
+}
+
+.report-stat strong {
+  display: block;
+  color: #003566;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.report-panel,
+.inventory-report {
+  border: 1px solid #d9e0ea;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.report-panel {
+  padding: 16px;
+}
+
+.report-wide-panel {
+  margin-bottom: 16px;
+}
+
+.report-panel-heading,
+.inventory-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.report-panel-heading {
+  margin-bottom: 12px;
+}
+
+.report-panel-heading h3,
+.inventory-toolbar h3 {
+  margin: 0;
+  color: #003566;
+  font-size: 18px;
+}
+
+.report-panel-heading span {
+  color: #536471;
+  font-weight: 700;
+}
+
+.report-breakdown {
+  display: grid;
+  gap: 12px;
+}
+
+.report-breakdown-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 12px;
+}
+
+.report-breakdown-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.report-breakdown-label span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #6b7a90;
+}
+
+.report-dot.success {
+  background: #248a55;
+}
+
+.report-dot.warning {
+  background: #c98215;
+}
+
+.report-dot.danger {
+  background: #c64141;
+}
+
+.report-breakdown-value {
+  display: flex;
+  gap: 8px;
+  color: #66758a;
+  font-size: 13px;
+}
+
+.report-breakdown-value strong {
+  color: #172033;
+}
+
+.report-progress {
+  grid-column: 1 / -1;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #edf2f7;
+}
+
+.report-progress div {
+  height: 100%;
+  border-radius: inherit;
+  background: #0b6fb3;
+}
+
+.report-empty,
+.report-empty-cell {
+  color: #66758a;
+  text-align: center;
+}
+
+.report-table-wrap,
+.inventory-table-wrap {
+  overflow-x: auto;
+}
+
+.report-table,
+.inventory-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.report-table th,
+.report-table td {
+  border-bottom: 1px solid #e5ebf3;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.report-table th {
+  background: #f6f8fb;
+  color: #003566;
+}
+
+.inventory-report {
+  overflow: hidden;
+}
+
+.inventory-toolbar {
+  padding: 14px 16px;
+  border-bottom: 1px solid #d9e0ea;
+}
+
+.inventory-toolbar p {
+  margin: 4px 0 0;
+  color: #66758a;
+  font-weight: 700;
+}
+
+.inventory-toolbar div:last-child {
+  display: flex;
+  gap: 10px;
+}
+
+.inventory-sheet {
+  min-width: 1120px;
+  padding: 22px 24px 28px;
+  background: #fff;
+  color: #000;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 18px;
+}
+
+.inventory-form-code {
+  text-align: right;
+  font-weight: 700;
+}
+
+.inventory-sheet h2 {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 25px;
+}
+
+.inventory-sheet p {
+  margin: 4px 0;
+  text-align: center;
+}
+
+.inventory-subtitle {
+  font-style: italic;
+}
+
+.inventory-table {
+  margin-top: 28px;
+  font-size: 16px;
+}
+
+.inventory-table th,
+.inventory-table td {
+  border: 1px solid #000;
+  padding: 5px 6px;
+  vertical-align: middle;
+}
+
+.inventory-table th {
+  text-align: center;
+  font-weight: 700;
+}
+
+.inventory-table td {
+  text-align: center;
+}
+
+.inventory-table td:nth-child(2) {
+  text-align: left;
+}
+
+.inventory-index-row th {
+  font-weight: 400;
+}
+
+.inventory-group-row td {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.inventory-group-row td:first-child {
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .report-header {
+    flex-direction: column;
+  }
+
+  .report-scope,
+  .report-stat-grid {
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .report-scope,
+  .report-stat-grid,
+  .report-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-actions {
+    align-items: stretch;
+  }
+
+  .report-actions label,
+  .report-actions button {
+    width: 100%;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .inventory-sheet,
+  .inventory-sheet * {
+    visibility: visible;
+  }
+
+  .inventory-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .inventory-toolbar,
+  .report-header,
+  .report-scope,
+  .report-stat-grid,
+  .report-grid,
+  .report-wide-panel {
+    display: none;
+  }
+}

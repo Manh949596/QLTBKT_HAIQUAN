@@ -56,7 +56,7 @@ function formatDateVN(value) {
   });
 }
 
-function NhatKyMoMay({ user, trangBi }) {
+function NhatKyMoMay({ user, trangBi, readOnly = false, onEquipmentChanged }) {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({
     ...emptyForm,
@@ -138,6 +138,8 @@ function NhatKyMoMay({ user, trangBi }) {
   const submitForm = async (e) => {
     e.preventDefault();
 
+    if (readOnly) return;
+
     try {
       const payload = {
         ...form,
@@ -155,13 +157,16 @@ function NhatKyMoMay({ user, trangBi }) {
       }
 
       resetForm();
-      loadData();
+      await loadData();
+      await onEquipmentChanged?.();
     } catch (err) {
       alert(err.response?.data?.error || "Không thể lưu nhật ký mở máy.");
     }
   };
 
   const editItem = (item) => {
+    if (readOnly) return;
+
     setEditingId(item.operation_id);
     setForm({
       ngay_mo_may: formatDateInput(item.ngay_mo_may),
@@ -175,6 +180,8 @@ function NhatKyMoMay({ user, trangBi }) {
   };
 
   const deleteItem = async (id) => {
+    if (readOnly) return;
+
     if (!window.confirm("Bạn có chắc muốn xóa nhật ký mở máy này không?")) return;
 
     try {
@@ -201,6 +208,7 @@ function NhatKyMoMay({ user, trangBi }) {
         {loading && <span className="technical-loading">{"Đang tải..."}</span>}
       </div>
 
+      {!readOnly && (
       <section className="technical-section machine-operation-section">
         <div className="technical-section-title">
           <h4>{"ĐĂNG KÝ MỞ MÁY"}</h4>
@@ -285,6 +293,7 @@ function NhatKyMoMay({ user, trangBi }) {
           </div>
         </form>
       </section>
+      )}
 
       <section className="technical-section machine-operation-section">
         <div className="machine-operation-toolbar">
@@ -324,7 +333,7 @@ function NhatKyMoMay({ user, trangBi }) {
                 <th>{"Hỏng hóc được phát hiện"}</th>
                 <th>{"Người thực hiện"}</th>
                 <th>{"Ghi chú"}</th>
-                <th>{"Thao tác"}</th>
+                {!readOnly && <th>{"Thao tác"}</th>}
               </tr>
             </thead>
 
@@ -340,15 +349,17 @@ function NhatKyMoMay({ user, trangBi }) {
                     <td>{item.hong_hoc_phat_hien || "-"}</td>
                     <td>{item.nguoi_thuc_hien || item.nguoi_thuc_hien_id}</td>
                     <td>{item.ghi_chu || "-"}</td>
-                    <td>
-                      <button className="edit-btn" onClick={() => editItem(item)}>{"Sửa"}</button>
-                      <button className="lock-btn" onClick={() => deleteItem(item.operation_id)}>{"Xóa"}</button>
-                    </td>
+                    {!readOnly && (
+                      <td>
+                        <button className="edit-btn" onClick={() => editItem(item)}>{"Sửa"}</button>
+                        <button className="lock-btn" onClick={() => deleteItem(item.operation_id)}>{"Xóa"}</button>
+                      </td>
+                    )}
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="9" className="empty-row">
+                  <td colSpan={readOnly ? "8" : "9"} className="empty-row">
                     {"Chưa có nhật ký mở máy phù hợp"}
                   </td>
                 </tr>

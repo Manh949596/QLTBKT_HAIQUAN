@@ -7,6 +7,7 @@ BEGIN
         tau_id INT NOT NULL,
         nganh_id INT NOT NULL,
         ten_ke_hoach NVARCHAR(255) NOT NULL,
+        dot_ke_hoach NVARCHAR(255) NULL,
         loai_ke_hoach NVARCHAR(100) NOT NULL,
         tu_ngay DATE NOT NULL,
         den_ngay DATE NOT NULL,
@@ -25,6 +26,77 @@ BEGIN
         CONSTRAINT FK_KeHoachBaoQuan_NguoiPheDuyet
             FOREIGN KEY (nguoi_phe_duyet_id) REFERENCES NguoiDung(user_id)
     );
+END;
+GO
+
+IF OBJECT_ID('KeHoachBaoQuanTongHop', 'U') IS NULL
+BEGIN
+    CREATE TABLE KeHoachBaoQuanTongHop
+    (
+        tong_hop_id INT IDENTITY(1,1) PRIMARY KEY,
+        tau_id INT NOT NULL,
+        ten_ke_hoach NVARCHAR(255) NOT NULL,
+        dot_ke_hoach NVARCHAR(255) NULL,
+        loai_ke_hoach NVARCHAR(100) NOT NULL,
+        tu_ngay DATE NOT NULL,
+        den_ngay DATE NOT NULL,
+        trang_thai NVARCHAR(100) NOT NULL DEFAULT N'Đã gửi Hải đội',
+        thuyen_truong_id INT NULL,
+        ngay_gui DATETIME NOT NULL DEFAULT GETDATE(),
+        nguoi_phe_duyet_id INT NULL,
+        ngay_phe_duyet DATETIME NULL,
+        ghi_chu NVARCHAR(MAX) NULL,
+
+        CONSTRAINT FK_KeHoachBaoQuanTongHop_Tau
+            FOREIGN KEY (tau_id) REFERENCES Tau(tau_id),
+        CONSTRAINT FK_KeHoachBaoQuanTongHop_ThuyenTruong
+            FOREIGN KEY (thuyen_truong_id) REFERENCES NguoiDung(user_id),
+        CONSTRAINT FK_KeHoachBaoQuanTongHop_NguoiPheDuyet
+            FOREIGN KEY (nguoi_phe_duyet_id) REFERENCES NguoiDung(user_id)
+    );
+END;
+GO
+
+IF COL_LENGTH('KeHoachBaoQuan', 'tong_hop_id') IS NULL
+BEGIN
+    ALTER TABLE KeHoachBaoQuan
+    ADD tong_hop_id INT NULL;
+END;
+GO
+
+IF COL_LENGTH('KeHoachBaoQuan', 'dot_ke_hoach') IS NULL
+BEGIN
+    ALTER TABLE KeHoachBaoQuan
+    ADD dot_ke_hoach NVARCHAR(255) NULL;
+END;
+GO
+
+IF COL_LENGTH('KeHoachBaoQuanTongHop', 'dot_ke_hoach') IS NULL
+BEGIN
+    ALTER TABLE KeHoachBaoQuanTongHop
+    ADD dot_ke_hoach NVARCHAR(255) NULL;
+END;
+GO
+
+UPDATE KeHoachBaoQuan
+SET dot_ke_hoach = ten_ke_hoach
+WHERE dot_ke_hoach IS NULL OR LTRIM(RTRIM(dot_ke_hoach)) = '';
+GO
+
+UPDATE KeHoachBaoQuanTongHop
+SET dot_ke_hoach = ten_ke_hoach
+WHERE dot_ke_hoach IS NULL OR LTRIM(RTRIM(dot_ke_hoach)) = '';
+GO
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.foreign_keys
+    WHERE name = 'FK_KeHoachBaoQuan_TongHop'
+)
+BEGIN
+    ALTER TABLE KeHoachBaoQuan
+    ADD CONSTRAINT FK_KeHoachBaoQuan_TongHop
+        FOREIGN KEY (tong_hop_id) REFERENCES KeHoachBaoQuanTongHop(tong_hop_id);
 END;
 GO
 
@@ -63,6 +135,18 @@ IF NOT EXISTS (
 BEGIN
     CREATE INDEX IX_KeHoachBaoQuan_Tau_Nganh_TrangThai
     ON KeHoachBaoQuan(tau_id, nganh_id, trang_thai);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'IX_KeHoachBaoQuan_TongHop'
+      AND object_id = OBJECT_ID('KeHoachBaoQuan')
+)
+BEGIN
+    CREATE INDEX IX_KeHoachBaoQuan_TongHop
+    ON KeHoachBaoQuan(tong_hop_id);
 END;
 GO
 

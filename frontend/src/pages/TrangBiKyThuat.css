@@ -376,6 +376,114 @@
   color: white;
 }
 
+.trangbi-page .repair-request-btn {
+  width: auto;
+  padding: 7px 12px;
+  margin-right: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: #15803d;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.equipment-repair-status {
+  display: block;
+  width: fit-content;
+  max-width: 220px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.equipment-repair-status.active {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.repair-request-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.repair-request-modal {
+  width: min(860px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 18px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 22px 70px rgba(15, 23, 42, 0.3);
+}
+
+.repair-request-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.repair-request-modal-header h3 {
+  margin: 0;
+  color: #003566;
+  font-size: 20px;
+}
+
+.repair-request-modal-header p {
+  margin: 5px 0 0;
+  color: #475569;
+  font-weight: 700;
+}
+
+.repair-request-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.repair-request-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #003566;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.repair-request-form input,
+.repair-request-form textarea {
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.repair-request-form textarea {
+  min-height: 82px;
+  resize: vertical;
+}
+
+.repair-request-wide {
+  grid-column: span 2;
+}
+
 .trangbi-page .empty-row {
   text-align: center;
   color: #777;

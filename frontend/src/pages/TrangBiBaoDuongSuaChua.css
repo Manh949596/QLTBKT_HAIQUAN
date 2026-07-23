@@ -1,0 +1,350 @@
+.equipment-maintenance-page {
+  display: grid;
+  gap: 16px;
+}
+
+.equipment-maintenance-heading,
+.equipment-maintenance-subheader,
+.equipment-maintenance-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.equipment-maintenance-heading h3,
+.equipment-maintenance-subheader h4,
+.equipment-maintenance-detail-header h4 {
+  margin: 0;
+  color: #003566;
+}
+
+.equipment-maintenance-heading h3 {
+  font-size: 24px;
+}
+
+.equipment-maintenance-heading p,
+.equipment-maintenance-subheader p,
+.equipment-maintenance-detail-header p {
+  margin: 6px 0 0;
+  color: #475569;
+  white-space: pre-line;
+}
+
+.equipment-maintenance-heading button,
+.equipment-maintenance-table button,
+.equipment-maintenance-subheader button,
+.equipment-maintenance-detail-header button,
+.equipment-maintenance-detail-actions button {
+  width: auto;
+  border: 0;
+  border-radius: 7px;
+  padding: 9px 13px;
+  background: #15803d;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.equipment-maintenance-heading button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.equipment-maintenance-subheader button.secondary,
+.equipment-maintenance-detail-header button.secondary {
+  background: #64748b;
+}
+
+.equipment-plan-list {
+  display: grid;
+  gap: 10px;
+}
+
+.equipment-plan-item {
+  width: 100%;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: #fff;
+  color: #003566;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+.equipment-plan-item:hover {
+  border-color: #8ecae6;
+  background: #f8fbff;
+}
+
+.equipment-plan-item strong,
+.equipment-plan-item span {
+  display: block;
+}
+
+.equipment-plan-item strong {
+  font-size: 15px;
+}
+
+.equipment-plan-item span {
+  margin-top: 5px;
+  color: #475569;
+  font-weight: 700;
+}
+
+.equipment-plan-item > div:last-child {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.equipment-plan-item > div:last-child span {
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.equipment-plan-item > div:last-child span.done {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.equipment-maintenance-detail-view {
+  display: grid;
+  gap: 14px;
+}
+
+.equipment-maintenance-subheader,
+.equipment-maintenance-detail {
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.equipment-maintenance-subheader span {
+  display: inline-flex;
+  margin-top: 8px;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #e0f2fe;
+  color: #075985;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.equipment-maintenance-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.equipment-maintenance-table {
+  width: 100%;
+  min-width: 1460px;
+  border-collapse: collapse;
+}
+
+.equipment-maintenance-table th {
+  background: #003566;
+  color: #fff;
+  padding: 12px 10px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.equipment-maintenance-table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #0f172a;
+  vertical-align: top;
+  font-size: 13px;
+}
+
+.equipment-maintenance-equipment-row td {
+  background: #f8fafc;
+  color: #003566;
+  font-weight: 900;
+}
+
+.equipment-maintenance-equipment-row span {
+  margin-left: 8px;
+  color: #64748b;
+  font-weight: 800;
+}
+
+.equipment-maintenance-work-group-row td {
+  background: #fff;
+  color: #003566;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.equipment-maintenance-work {
+  min-width: 300px;
+  white-space: pre-line;
+}
+
+.equipment-maintenance-table input,
+.equipment-maintenance-table textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px 9px;
+  color: #0f172a;
+  font-size: 13px;
+  font-family: inherit;
+  background: #fff;
+}
+
+.equipment-maintenance-table input:focus,
+.equipment-maintenance-table textarea:focus {
+  border-color: #003566;
+  outline: 2px solid rgba(0, 53, 102, 0.14);
+}
+
+.equipment-maintenance-table textarea {
+  min-height: 58px;
+  resize: vertical;
+}
+
+.equipment-maintenance-result-preview {
+  max-width: 220px;
+  white-space: normal;
+}
+
+.equipment-maintenance-state {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.equipment-maintenance-state.done {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.equipment-maintenance-detail {
+  display: grid;
+  gap: 14px;
+}
+
+.equipment-maintenance-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.equipment-maintenance-detail-grid div {
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  padding: 10px;
+  background: #f8fafc;
+}
+
+.equipment-maintenance-detail-grid span,
+.equipment-maintenance-entry-form label {
+  display: block;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.equipment-maintenance-detail-grid strong {
+  display: block;
+  margin-top: 6px;
+  color: #003566;
+  font-size: 13px;
+  white-space: pre-line;
+}
+
+.equipment-maintenance-entry-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.equipment-maintenance-entry-form label {
+  text-transform: none;
+}
+
+.equipment-maintenance-entry-form input,
+.equipment-maintenance-entry-form textarea {
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 9px 10px;
+  font-size: 14px;
+}
+
+.equipment-maintenance-entry-form textarea {
+  min-height: 86px;
+  resize: vertical;
+}
+
+.equipment-maintenance-entry-form .wide {
+  grid-column: span 2;
+}
+
+.equipment-maintenance-entry-form label > span {
+  display: block;
+  margin-top: 6px;
+  padding: 9px 10px;
+  border: 1px solid #dbe4ee;
+  border-radius: 7px;
+  color: #0f172a;
+  background: #f8fafc;
+  text-transform: none;
+  white-space: pre-line;
+}
+
+.equipment-maintenance-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 1000px) {
+  .equipment-maintenance-heading,
+  .equipment-maintenance-subheader,
+  .equipment-maintenance-detail-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .equipment-plan-item {
+    grid-template-columns: 1fr;
+  }
+
+  .equipment-plan-item > div:last-child {
+    justify-items: start;
+  }
+
+  .equipment-maintenance-detail-grid,
+  .equipment-maintenance-entry-form {
+    grid-template-columns: 1fr;
+  }
+
+  .equipment-maintenance-entry-form .wide {
+    grid-column: auto;
+  }
+}

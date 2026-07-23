@@ -199,16 +199,18 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
 
   const role = normalizeRole(user?.ten_vai_tro);
   const isTruongNganh = role.includes("truong nganh");
-  const canEdit = isTruongNganh && plan.trang_thai === "Nháp";
+  const isAggregatePlan = Boolean(plan.is_tong_hop);
+  const planRecordId = plan.tong_hop_id || plan.plan_id;
+  const canEdit = !isAggregatePlan && isTruongNganh && plan.trang_thai === "Nháp";
   const hasCycle = ["Tuần", "Tháng", "Quý"].includes(plan.loai_ke_hoach);
 
   useEffect(() => {
     loadDetails();
     loadEquipment();
-  }, [plan.plan_id]);
+  }, [planRecordId, isAggregatePlan]);
 
   useEffect(() => {
-    if (!hasCycle || details.length === 0) {
+    if (isAggregatePlan || !hasCycle || details.length === 0) {
       setTemplateFormsByEquipment({});
       return;
     }
@@ -238,7 +240,7 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
     };
 
     loadPlanBookTemplates();
-  }, [details, hasCycle, plan.loai_ke_hoach]);
+  }, [details, hasCycle, isAggregatePlan, plan.loai_ke_hoach]);
 
   useEffect(() => {
     if (!selectedTemplateEquipmentId || !hasCycle) {
@@ -252,7 +254,10 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
 
   async function loadDetails() {
     try {
-      const res = await axios.get(`${API_URL}/${plan.plan_id}/chitiet`);
+      const detailUrl = isAggregatePlan
+        ? `${API_URL}/tong-hop/${planRecordId}/chitiet`
+        : `${API_URL}/${plan.plan_id}/chitiet`;
+      const res = await axios.get(detailUrl);
       setDetails(res.data);
     } catch (err) {
       alert("Lỗi tải chi tiết: " + (err.response?.data?.error || err.message));
@@ -260,7 +265,7 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
   }
 
   async function loadEquipment() {
-    if (!plan.nganh_id) return;
+    if (isAggregatePlan || !plan.nganh_id) return;
 
     try {
       const res = await axios.get(`http://localhost:3000/api/trangbi/nganh/${plan.nganh_id}`);
@@ -309,6 +314,7 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
     trang_bi_id: Number(form.trang_bi_id),
     stt: form.stt ? Number(form.stt) : null,
     phuong_phap_thuc_hien: "",
+    ket_qua: "",
     du_tinh_so_nguoi: form.du_tinh_so_nguoi ? Number(form.du_tinh_so_nguoi) : null,
     thuc_te_so_nguoi: form.thuc_te_so_nguoi ? Number(form.thuc_te_so_nguoi) : null
   });
@@ -397,7 +403,7 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
       noi_dung_cong_viec: buildCombinedContent(row),
       du_tinh_so_nguoi: row.du_tinh_so_nguoi || "",
       du_tinh_thoi_gian: row.du_tinh_thoi_gian || "",
-      ket_qua: row.ket_qua || row.tckt || ""
+      ket_qua: ""
     });
   };
 
@@ -432,7 +438,7 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
           du_tinh_thoi_gian: row.du_tinh_thoi_gian || "",
           thuc_te_so_nguoi: null,
           thuc_te_thoi_gian: "",
-          ket_qua: row.ket_qua || row.tckt || "",
+          ket_qua: "",
           ghi_chu: technologyForm.so_phieu
             ? `Phiếu công nghệ số ${technologyForm.so_phieu}`
             : ""
@@ -457,6 +463,8 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
       [
         item.ten_trang_bi,
         item.ma_trang_bi,
+        item.ten_nganh,
+        item.nguoi_lap,
         item.noi_dung_cong_viec,
         item.phuong_phap_thuc_hien,
         item.ket_qua,
@@ -492,6 +500,15 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
   const sortedDetails = useMemo(
     () =>
       [...enrichedDetails].sort((a, b) => {
+        if (isAggregatePlan) {
+          const branchCompare = String(a.ten_nganh || "").localeCompare(
+            String(b.ten_nganh || ""),
+            "vi"
+          );
+
+          if (branchCompare !== 0) return branchCompare;
+        }
+
         const equipmentCompare = String(a.ten_trang_bi || "").localeCompare(
           String(b.ten_trang_bi || ""),
           "vi"
@@ -513,14 +530,18 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
 
         return Number(a.stt || 0) - Number(b.stt || 0) || Number(a.detail_id || 0) - Number(b.detail_id || 0);
       }),
-    [enrichedDetails]
+    [enrichedDetails, isAggregatePlan]
   );
   const currentDetails = sortedDetails.slice(firstIndex, firstIndex + ITEMS_PER_PAGE);
   const renderPlanBookRows = (rows, startIndex = 0, showActions = false) =>
     rows.map((item, index) => {
       const previousItem = rows[index - 1];
+      const shouldShowBranch =
+        isAggregatePlan &&
+        (!previousItem || previousItem.nganh_id !== item.nganh_id);
       const shouldShowGroup =
         !previousItem ||
+        shouldShowBranch ||
         getPlanBookGroupKey(previousItem) !== getPlanBookGroupKey(item);
       const shouldShowWorkGroup =
         shouldShowGroup ||
@@ -529,6 +550,15 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
 
       return (
         <Fragment key={`${showActions ? "screen" : "print"}-${item.detail_id}`}>
+          {shouldShowBranch && (
+            <tr className="document-branch-row">
+              <td colSpan={showActions ? "9" : "8"}>
+                NGÀNH {item.ten_nganh || item.nganh_id || "-"}
+                {item.nguoi_lap ? ` - ${item.nguoi_lap}` : ""}
+              </td>
+            </tr>
+          )}
+
           {shouldShowGroup && (
             <tr className="document-equipment-row">
               <td>*</td>
@@ -616,6 +646,10 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
         <div>
           <span>Chu kỳ</span>
           <strong>{plan.loai_ke_hoach}</strong>
+        </div>
+        <div>
+          <span>Đợt tổng hợp</span>
+          <strong>{plan.dot_ke_hoach || plan.ten_ke_hoach || "-"}</strong>
         </div>
         <div>
           <span>Người lập</span>
@@ -761,11 +795,6 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
             </label>
 
             <label>
-              Kết quả thực hiện
-              <input name="ket_qua" value={form.ket_qua} onChange={handleChange} />
-            </label>
-
-            <label>
               Ghi chú
               <input name="ghi_chu" value={form.ghi_chu} onChange={handleChange} />
             </label>
@@ -827,8 +856,11 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
       <div className="print-document-header print-only">
         <h3>PHIẾU CÔNG NGHỆ BQĐP - KSĐK NGÀY KỸ THUẬT {String(plan.loai_ke_hoach || "").toUpperCase()}</h3>
         <h4>
-          CỦA NGÀNH {plan.ten_nganh || "-"} / TÀU {plan.ten_tau || plan.tau_id || "-"}
+          {isAggregatePlan
+            ? `TỔNG HỢP CÁC NGÀNH / TÀU ${plan.ten_tau || plan.tau_id || "-"}`
+            : `CỦA NGÀNH ${plan.ten_nganh || "-"} / TÀU ${plan.ten_tau || plan.tau_id || "-"}`}
         </h4>
+        <p>{plan.dot_ke_hoach || plan.ten_ke_hoach || ""}</p>
         <p>{formatDateLongVN(plan.tu_ngay)}</p>
         <strong>Thực hiện: {plan.nguoi_lap || "-"}</strong>
       </div>

@@ -1,24 +1,47 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 
-function ThongBaoBell({ user, onOpenKeHoach, onOpenKeHoachBaoQuan }) {
+async function fetchNotifications(userId) {
+  try {
+    const res = await axios.get(`http://localhost:3000/api/thongbao/${userId}`);
+    return Array.isArray(res.data) ? res.data : [];
+  } catch {
+    return [];
+  }
+}
+
+function ThongBaoBell({
+  user,
+  onOpenKeHoach,
+  onOpenKeHoachBaoQuan,
+  onOpenNhatKyMoMay,
+  onOpenDeNghiSuaChua
+}) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const wrapperRef = useRef(null);
 
-  useEffect(() => {
+  const loadNotifications = async () => {
     if (!user?.user_id) return;
 
-    const loadNotifications = async () => {
-      try {
-        const res = await axios.get(`http://localhost:3000/api/thongbao/${user.user_id}`);
-        setNotifications(Array.isArray(res.data) ? res.data : []);
-      } catch {
-        setNotifications([]);
-      }
-    };
+    const nextNotifications = await fetchNotifications(user.user_id);
+    setNotifications(nextNotifications);
+  };
 
-    loadNotifications();
+  useEffect(() => {
+    if (!user?.user_id) return undefined;
+
+    let cancelled = false;
+
+    fetchNotifications(user.user_id).then((nextNotifications) => {
+      if (!cancelled) {
+        setNotifications(nextNotifications);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [user?.user_id]);
 
   useEffect(() => {
@@ -89,6 +112,18 @@ function ThongBaoBell({ user, onOpenKeHoach, onOpenKeHoachBaoQuan }) {
     if (item.doi_tuong_loai === "KeHoachBaoQuan" && item.doi_tuong_id) {
       onOpenKeHoachBaoQuan?.(item.doi_tuong_id);
     }
+
+    if (item.doi_tuong_loai === "KeHoachBaoQuanTongHop" && item.doi_tuong_id) {
+      onOpenKeHoachBaoQuan?.(item.doi_tuong_id, { type: "tong_hop" });
+    }
+
+    if (item.doi_tuong_loai === "NhatKyMoMay" && item.doi_tuong_id) {
+      onOpenNhatKyMoMay?.(item.doi_tuong_id);
+    }
+
+    if (item.doi_tuong_loai === "DeNghiSuaChua" && item.doi_tuong_id) {
+      onOpenDeNghiSuaChua?.(item.doi_tuong_id);
+    }
   };
 
   const handleApprove = async (e, item) => {
@@ -152,7 +187,10 @@ function ThongBaoBell({ user, onOpenKeHoach, onOpenKeHoachBaoQuan }) {
       <button
         type="button"
         className="notification-btn"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          setOpen((value) => !value);
+          loadNotifications();
+        }}
         title="Thông báo"
       >
         🔔

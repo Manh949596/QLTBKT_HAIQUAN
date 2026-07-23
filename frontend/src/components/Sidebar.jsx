@@ -27,7 +27,7 @@ const normalizeRole = (value) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
-    .replace(/Ä‘/g, "d");
+    .replace(/Đ/g, "d");
 
 function Sidebar({
   page,
@@ -39,6 +39,7 @@ function Sidebar({
 }) {
   const role = normalizeRole(user?.ten_vai_tro);
   const isAdmin = role === "admin" || role.includes("quan tri");
+  const isThuyenTruong = role.includes("thuyen truong");
 
   if (selectedTrangBi) {
     return (
@@ -55,15 +56,17 @@ function Sidebar({
           Dashboard
         </div>
 
-        {equipmentMenuItems.map((item) => (
-          <div
-            key={item.id}
-            className={`menu-item ${equipmentPage === item.id ? "active" : ""}`}
-            onClick={() => setEquipmentPage(item.id)}
-          >
-            {item.label}
-          </div>
-        ))}
+        {equipmentMenuItems
+          .filter((item) => !isThuyenTruong || item.id === "momay")
+          .map((item) => (
+            <div
+              key={item.id}
+              className={`menu-item ${equipmentPage === item.id ? "active" : ""}`}
+              onClick={() => setEquipmentPage(item.id)}
+            >
+              {item.label}
+            </div>
+          ))}
       </div>
     );
   }
@@ -125,9 +128,19 @@ function Sidebar({
         Trang bị kỹ thuật
       </div>
 
-      <div className="menu-item">Bảo dưỡng sửa chữa</div>
+      <div
+        className={`menu-item ${page === "dennghisuachua" ? "active" : ""}`}
+        onClick={() => setPage("dennghisuachua")}
+      >
+        Bảo dưỡng sửa chữa
+      </div>
 
-      <div className="menu-item">Báo cáo thống kê</div>
+      <div
+        className={`menu-item ${page === "baocao" ? "active" : ""}`}
+        onClick={() => setPage("baocao")}
+      >
+        Báo cáo thống kê
+      </div>
     </div>
   );
 }

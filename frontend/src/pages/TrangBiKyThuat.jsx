@@ -4,6 +4,7 @@ import DangKyTinhNangKyChienThuat from "./DangKyTinhNangKyChienThuat";
 import DangKyThamSoVaKetQua from "./DangKyThamSoVaKetQua";
 import NhatKyMoMay from "./NhatKyMoMay";
 import PhanCongTrangBi from "./PhanCongTrangBi";
+import TrangBiBaoDuongSuaChua from "./TrangBiBaoDuongSuaChua";
 import "./TrangBiKyThuat.css";
 
 const equipmentFeatureTitles = {
@@ -11,6 +12,15 @@ const equipmentFeatureTitles = {
   baoduong: "Bảo dưỡng và kiểm sửa định kỳ",
   ketquasuachua: "Đăng ký kết quả sửa chữa"
 };
+
+const normalizeRole = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Ä‘/g, "d")
+    .trim();
 
 function EquipmentFeaturePlaceholder({ title, trangBi }) {
   return (
@@ -39,6 +49,16 @@ function TrangBiKyThuat({
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [assigningItem, setAssigningItem] = useState(null);
+  const [repairRequestItem, setRepairRequestItem] = useState(null);
+  const [loadingRepairTemplate, setLoadingRepairTemplate] = useState(false);
+  const [repairForm, setRepairForm] = useState({
+    tieu_de: "",
+    dia_diem: "Cà Mau",
+    tinh_trang_ky_thuat: "",
+    noi_dung_kiem_tra: "Kiểm tra, sửa chữa các chi tiết hỏng",
+    yeu_cau_sau_sua_chua: "Hoạt động bình thường",
+    ghi_chu: ""
+  });
   const [selectedBranch, setSelectedBranch] = useState({
     type: "all",
     id: "all",
@@ -48,14 +68,13 @@ function TrangBiKyThuat({
   const [expandedNodes, setExpandedNodes] = useState(() => new Set(["all:all"]));
   const itemsPerPage = 5;
 
-  const isTruongNganh = [
-    "Trưởng ngành"
-  ].includes(user?.ten_vai_tro);
-  const isNhanVienKyThuat = [
-    "Nhân viên kỹ thuật"
-  ].includes(user?.ten_vai_tro);
+  const role = normalizeRole(user?.ten_vai_tro);
+  const isTruongNganh = role.includes("truong nganh");
+  const isNhanVienKyThuat = role.includes("nhan vien ky thuat");
+  const isThuyenTruong = role.includes("thuyen truong");
+  const isReadOnlyViewer = isThuyenTruong;
   const canManage = isTruongNganh && user?.tau_id && user?.nganh_id;
-  const canOpenTechnicalModule = isTruongNganh || isNhanVienKyThuat;
+  const canOpenTechnicalModule = isTruongNganh || isNhanVienKyThuat || isThuyenTruong;
 
   const [form, setForm] = useState({
     ma_trang_bi: "",
@@ -108,12 +127,27 @@ function TrangBiKyThuat({
       return;
     }
 
+    if (isThuyenTruong && user.tau_id) {
+      const res = await axios.get("http://localhost:3000/api/trangbi", {
+        params: {
+          tau_id: user.tau_id,
+          ten_vai_tro: user.ten_vai_tro
+        }
+      });
+      setTrangBi(enrichTrangBiWithTau(res.data, tauItems));
+      return;
+    }
+
     const res = await axios.get("http://localhost:3000/api/trangbi");
     setTrangBi(enrichTrangBiWithTau(res.data, tauItems));
-  }, [isNhanVienKyThuat, isTruongNganh, user]);
+  }, [isNhanVienKyThuat, isThuyenTruong, isTruongNganh, user]);
 
   useEffect(() => {
-    loadTrangBi();
+    const timer = window.setTimeout(() => {
+      loadTrangBi();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [loadTrangBi]);
 
   const resetForm = () => {
@@ -212,7 +246,110 @@ function TrangBiKyThuat({
       return;
     }
 
+    if (isThuyenTruong && Number(user.tau_id) !== Number(item.tau_id)) {
+      alert("Thuyền trưởng chỉ được xem trang bị thuộc tàu của mình.");
+      return;
+    }
+
     onSelectTrangBi(item);
+  };
+
+  const isBrokenEquipment = (item) =>
+    normalizeRole(item?.tinh_trang).includes("hong");
+
+  const hasActiveRepairRequest = (item) =>
+    Boolean(item?.de_nghi_sua_chua_id) &&
+    !["Đã phê duyệt", "Đã sửa chữa xong", "Từ chối"].includes(item?.trang_thai_de_nghi_sua_chua);
+
+  const getRepairRequestStatusLabel = (item) => {
+    if (!item?.trang_thai_de_nghi_sua_chua) return "";
+
+    switch (item.trang_thai_de_nghi_sua_chua) {
+      case "Đã gửi Thuyền trưởng":
+        return "Chờ Thuyền trưởng phê duyệt";
+      case "Đã gửi Hải đội":
+        return "Chờ Hải đội phê duyệt";
+      case "Đã gửi Lữ đoàn trưởng":
+        return "Chờ Lữ đoàn trưởng phê duyệt";
+      case "Đã phê duyệt":
+        return "Đã phê duyệt sửa chữa";
+      case "Đã sửa chữa xong":
+        return "Đã sửa chữa xong";
+      default:
+        return item.trang_thai_de_nghi_sua_chua;
+    }
+  };
+
+  const openRepairRequest = async (item) => {
+    setRepairRequestItem(item);
+    setLoadingRepairTemplate(true);
+
+    try {
+      const res = await axios.get(
+        `http://localhost:3000/api/dennghisuachua/trangbi/${item.trang_bi_id}/mau`
+      );
+      const template = res.data;
+
+      setRepairForm({
+        tieu_de: template.tieu_de || `Đề nghị sửa chữa ${item.ma_trang_bi} - ${item.ten_trang_bi}`,
+        dia_diem: "Cà Mau",
+        tinh_trang_ky_thuat: template.tinh_trang_ky_thuat_de_nghi || "",
+        noi_dung_kiem_tra: template.noi_dung_kiem_tra || "Kiểm tra, sửa chữa các chi tiết hỏng",
+        yeu_cau_sau_sua_chua: template.yeu_cau_sau_sua_chua || "Hoạt động bình thường",
+        ghi_chu: ""
+      });
+    } catch (err) {
+      setRepairForm({
+        tieu_de: `Đề nghị sửa chữa ${item.ma_trang_bi} - ${item.ten_trang_bi}`,
+        dia_diem: "Cà Mau",
+        tinh_trang_ky_thuat: item.tinh_trang || "",
+        noi_dung_kiem_tra: "Kiểm tra, sửa chữa các chi tiết hỏng",
+        yeu_cau_sau_sua_chua: "Hoạt động bình thường",
+        ghi_chu: ""
+      });
+      alert(err.response?.data?.error || "Không thể tải mẫu đề nghị, hệ thống đã dùng thông tin mặc định.");
+    } finally {
+      setLoadingRepairTemplate(false);
+    }
+  };
+
+  const closeRepairRequest = () => {
+    setRepairRequestItem(null);
+    setRepairForm({
+      tieu_de: "",
+      dia_diem: "Cà Mau",
+      tinh_trang_ky_thuat: "",
+      noi_dung_kiem_tra: "Kiểm tra, sửa chữa các chi tiết hỏng",
+      yeu_cau_sau_sua_chua: "Hoạt động bình thường",
+      ghi_chu: ""
+    });
+  };
+
+  const handleRepairFormChange = (e) => {
+    setRepairForm({
+      ...repairForm,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const submitRepairRequest = async (e) => {
+    e.preventDefault();
+
+    if (!repairRequestItem) return;
+
+    try {
+      const res = await axios.post("http://localhost:3000/api/dennghisuachua", {
+        ...repairForm,
+        nguoi_de_nghi_id: user.user_id,
+        trang_bi_id: repairRequestItem.trang_bi_id
+      });
+
+      alert(res.data.message || "Đã gửi đề nghị sửa chữa");
+      closeRepairRequest();
+      loadTrangBi();
+    } catch (err) {
+      alert("Lỗi: " + (err.response?.data?.error || err.message));
+    }
   };
 
   const getTauDisplayName = (item, fallbackId = item?.tau_id) =>
@@ -234,7 +371,8 @@ function TrangBiKyThuat({
       item.ten_hai_doi?.toLowerCase().includes(keyword) ||
       item.ten_tau?.toLowerCase().includes(keyword) ||
       item.ten_nganh?.toLowerCase().includes(keyword) ||
-      item.tinh_trang?.toLowerCase().includes(keyword)
+      item.tinh_trang?.toLowerCase().includes(keyword) ||
+      item.trang_thai_de_nghi_sua_chua?.toLowerCase().includes(keyword)
     );
   });
 
@@ -352,6 +490,7 @@ function TrangBiKyThuat({
           user={user}
           trangBi={selectedTrangBi}
           section="khoimay"
+          readOnly={isReadOnlyViewer}
         />
       );
     }
@@ -361,6 +500,7 @@ function TrangBiKyThuat({
         <DangKyThamSoVaKetQua
           user={user}
           trangBi={selectedTrangBi}
+          readOnly={isReadOnlyViewer}
         />
       );
     }
@@ -368,6 +508,17 @@ function TrangBiKyThuat({
     if (equipmentPage === "momay") {
       return (
         <NhatKyMoMay
+          user={user}
+          trangBi={selectedTrangBi}
+          readOnly={isReadOnlyViewer}
+          onEquipmentChanged={loadTrangBi}
+        />
+      );
+    }
+
+    if (equipmentPage === "baoduong") {
+      return (
+        <TrangBiBaoDuongSuaChua
           user={user}
           trangBi={selectedTrangBi}
         />
@@ -519,6 +670,8 @@ function TrangBiKyThuat({
                 <option value="Bình thường">Bình thường</option>
                 <option value="Cần bảo dưỡng">Cần bảo dưỡng</option>
                 <option value="Hỏng">Hỏng</option>
+                <option value="Chờ sửa chữa">Chờ sửa chữa</option>
+                <option value="Đang sửa chữa">Đang sửa chữa</option>
               </select>
             </div>
 
@@ -551,6 +704,93 @@ function TrangBiKyThuat({
           trangBi={assigningItem}
           onClose={() => setAssigningItem(null)}
         />
+      )}
+
+      {repairRequestItem && (
+        <div className="repair-request-modal-backdrop">
+          <div className="repair-request-modal">
+            <div className="repair-request-modal-header">
+              <div>
+                <h3>Đề nghị sửa chữa tại đơn vị</h3>
+                <p>
+                  {repairRequestItem.ma_trang_bi} - {repairRequestItem.ten_trang_bi}
+                </p>
+              </div>
+              <button type="button" className="cancel-btn" onClick={closeRepairRequest}>
+                Đóng
+              </button>
+            </div>
+
+            <form className="repair-request-form" onSubmit={submitRepairRequest}>
+              <label>
+                Tên đề nghị
+                <input
+                  name="tieu_de"
+                  value={repairForm.tieu_de}
+                  onChange={handleRepairFormChange}
+                  required
+                />
+              </label>
+
+              <label>
+                Địa danh
+                <input
+                  name="dia_diem"
+                  value={repairForm.dia_diem}
+                  onChange={handleRepairFormChange}
+                />
+              </label>
+
+              <label className="repair-request-wide">
+                Tình trạng kỹ thuật
+                <textarea
+                  name="tinh_trang_ky_thuat"
+                  value={repairForm.tinh_trang_ky_thuat}
+                  onChange={handleRepairFormChange}
+                  required
+                />
+              </label>
+
+              <label className="repair-request-wide">
+                Nội dung kiểm tra sửa chữa
+                <textarea
+                  name="noi_dung_kiem_tra"
+                  value={repairForm.noi_dung_kiem_tra}
+                  onChange={handleRepairFormChange}
+                  required
+                />
+              </label>
+
+              <label className="repair-request-wide">
+                Yêu cầu đạt được sau sửa chữa
+                <textarea
+                  name="yeu_cau_sau_sua_chua"
+                  value={repairForm.yeu_cau_sau_sua_chua}
+                  onChange={handleRepairFormChange}
+                  required
+                />
+              </label>
+
+              <label className="repair-request-wide">
+                Ghi chú
+                <textarea
+                  name="ghi_chu"
+                  value={repairForm.ghi_chu}
+                  onChange={handleRepairFormChange}
+                />
+              </label>
+
+              <div className="form-actions repair-request-wide">
+                <button type="submit" className="save-btn" disabled={loadingRepairTemplate}>
+                  {loadingRepairTemplate ? "Đang tải mẫu..." : "Gửi Thuyền trưởng"}
+                </button>
+                <button type="button" className="cancel-btn" onClick={closeRepairRequest}>
+                  Hủy
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {!selectedTrangBi && (
@@ -670,7 +910,14 @@ function TrangBiKyThuat({
                   <td>{item.vi_tri_lap_dat || "-"}</td>
                   <td>{item.nuoc_san_xuat || "-"}</td>
                   <td>{item.nam_san_xuat || "-"}</td>
-                  <td>{item.tinh_trang || "-"}</td>
+                  <td>
+                    <span>{item.tinh_trang || "-"}</span>
+                    {item.trang_thai_de_nghi_sua_chua && (
+                      <span className={`equipment-repair-status ${hasActiveRepairRequest(item) ? "active" : ""}`}>
+                        {getRepairRequestStatusLabel(item)}
+                      </span>
+                    )}
+                  </td>
                   <td>{item.ghi_chu || "-"}</td>
                   {canManage && (
                     <td>
@@ -703,6 +950,18 @@ function TrangBiKyThuat({
                       >
                         Xóa
                       </button>
+
+                      {isBrokenEquipment(item) && !hasActiveRepairRequest(item) && (
+                        <button
+                          className="repair-request-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openRepairRequest(item);
+                          }}
+                        >
+                          Đề nghị sửa chữa
+                        </button>
+                      )}
                     </td>
                   )}
                 </tr>
