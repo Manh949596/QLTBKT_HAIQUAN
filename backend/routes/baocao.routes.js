@@ -1,28 +1,84 @@
 const express = require("express");
-const router = express.Router();
 
 const { connectDB, sql } = require("../config/db");
+const { requireSession } = require("../middleware/auth-session");
+const {
+  AUDIENCE_PROFILES,
+  applyScopeInputs,
+  getAudienceKey,
+  getInventoryScopeCondition,
+  getMaintenanceScopeCondition,
+  getRepairScopeCondition,
+  getReportScope
+} = require("../services/report-scope");
 
-const normalizeText = (value) =>
-  String(value || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "d")
-    .trim();
+const router = express.Router();
 
-const toPositiveInt = (value) => {
-  const numberValue = Number(value);
-  return Number.isInteger(numberValue) && numberValue > 0 ? numberValue : null;
+const STALE_REPAIR_DAYS = 7;
+
+const KPI_DEFINITIONS = {
+  tot: "Tốt: tình trạng hiện tại chứa “Tốt”, “Bình thường” hoặc “Ổn định”.",
+  hong: "Hỏng: tình trạng chứa “Hỏng”, “Lỗi”, “Không hoạt động”, “Chờ sửa” hoặc “Đang sửa”.",
+  qua_han: "Quá hạn: kế hoạch đã qua ngày kết thúc nhưng vẫn còn nội dung chưa nhập kết quả.",
+  hoan_thanh: "Hoàn thành: nội dung bảo quản đã có kết quả thực hiện hoặc đề nghị sửa chữa ở trạng thái “Đã sửa chữa xong”.",
+  ton_dong: `Tồn đọng: hồ sơ chưa hoàn thành và chưa bị từ chối; “lâu ngày” là tồn quá ${STALE_REPAIR_DAYS} ngày.`
 };
 
-const formatDateInput = (value) => {
+const GOOD_STATUS_SQL = `(
+  LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%tốt%'
+  OR LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%bình thường%'
+  OR LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%ổn định%'
+)`;
+
+const BROKEN_STATUS_SQL = `(
+  LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%hỏng%'
+  OR LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%lỗi%'
+  OR LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%không hoạt động%'
+  OR LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%chờ sửa%'
+  OR LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%đang sửa%'
+)`;
+
+function parseDate(value, fieldName) {
   if (!value) return null;
-
   const text = String(value).trim();
-  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : null;
-};
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const error = new Error(`${fieldName} không đúng định dạng YYYY-MM-DD.`);
+    error.status = 400;
+    throw error;
+  }
+
+  return text;
+}
+
+function getDateRange(query) {
+  const dateRange = {
+    tuNgay: parseDate(query.tu_ngay, "Từ ngày"),
+    denNgay: parseDate(query.den_ngay, "Đến ngày")
+  };
+
+  if (dateRange.tuNgay && dateRange.denNgay && dateRange.tuNgay > dateRange.denNgay) {
+    const error = new Error("Từ ngày không được lớn hơn đến ngày.");
+    error.status = 400;
+    throw error;
+  }
+
+  return dateRange;
+}
+
+function applyDateInputs(request, dateRange) {
+  request.input("tu_ngay", sql.Date, dateRange.tuNgay);
+  request.input("den_ngay", sql.Date, dateRange.denNgay);
+  return request;
+}
+
+async function tableExists(pool, tableName) {
+  const result = await pool.request()
+    .input("table_name", sql.VarChar, tableName)
+    .query("SELECT OBJECT_ID(@table_name, 'U') AS object_id");
+
+  return Boolean(result.recordset[0]?.object_id);
+}
 
 async function ensurePhanCongTable(pool) {
   await pool.request().query(`
@@ -45,415 +101,735 @@ async function ensurePhanCongTable(pool) {
   `);
 }
 
-async function tableExists(pool, tableName) {
-  const result = await pool.request()
-    .input("table_name", sql.VarChar, tableName)
-    .query("SELECT OBJECT_ID(@table_name, 'U') AS object_id");
+async function queryOrganizationTotals(pool, scope) {
+  if (scope.type === "toan_don_vi") {
+    const result = await pool.request().query(`
+      SELECT
+        (SELECT COUNT(*) FROM HaiDoi) AS tong_hai_doi,
+        (SELECT COUNT(*) FROM Tau) AS tong_tau,
+        (SELECT COUNT(*) FROM Nganh) AS tong_nganh
+    `);
+    return result.recordset[0];
+  }
 
-  return Boolean(result.recordset[0]?.object_id);
+  if (scope.type === "hai_doi") {
+    const result = await applyScopeInputs(pool.request(), scope).query(`
+      SELECT
+        1 AS tong_hai_doi,
+        (SELECT COUNT(*) FROM Tau WHERE hai_doi_id = @hai_doi_id) AS tong_tau,
+        (
+          SELECT COUNT(*)
+          FROM Nganh n
+          INNER JOIN Tau t ON n.tau_id = t.tau_id
+          WHERE t.hai_doi_id = @hai_doi_id
+        ) AS tong_nganh
+    `);
+    return result.recordset[0];
+  }
+
+  if (scope.type === "tau") {
+    const result = await applyScopeInputs(pool.request(), scope).query(`
+      SELECT
+        1 AS tong_hai_doi,
+        1 AS tong_tau,
+        (SELECT COUNT(*) FROM Nganh WHERE tau_id = @tau_id) AS tong_nganh
+    `);
+    return result.recordset[0];
+  }
+
+  if (scope.type === "nganh") {
+    return { tong_hai_doi: 1, tong_tau: 1, tong_nganh: 1 };
+  }
+
+  return { tong_hai_doi: 0, tong_tau: 0, tong_nganh: 0 };
 }
 
-function getScope(query) {
-  const role = normalizeText(query.ten_vai_tro);
-  const userId = toPositiveInt(query.user_id);
-  const haiDoiId = toPositiveInt(query.hai_doi_id);
-  const tauId = toPositiveInt(query.tau_id);
-  const nganhId = toPositiveInt(query.nganh_id);
+async function queryEquipment(pool, scope) {
+  const request = applyScopeInputs(pool.request(), scope);
+  const summaryResult = await request.query(`
+    SELECT
+      COUNT(DISTINCT tb.trang_bi_id) AS tong_trang_bi,
+      COUNT(DISTINCT CASE WHEN ${GOOD_STATUS_SQL} THEN tb.trang_bi_id END) AS tot,
+      COUNT(DISTINCT CASE WHEN ${BROKEN_STATUS_SQL} THEN tb.trang_bi_id END) AS hong,
+      COUNT(DISTINCT CASE
+        WHEN NOT ${GOOD_STATUS_SQL} AND NOT ${BROKEN_STATUS_SQL}
+        THEN tb.trang_bi_id
+      END) AS khac,
+      COUNT(DISTINCT CASE WHEN pc.trang_bi_id IS NULL THEN tb.trang_bi_id END) AS chua_phan_cong
+    FROM TrangBiKyThuat tb
+    LEFT JOIN Tau t ON tb.tau_id = t.tau_id
+    LEFT JOIN PhanCongTrangBi pc
+      ON pc.trang_bi_id = tb.trang_bi_id
+     AND pc.trang_thai = 1
+    ${scope.equipmentJoin}
+    WHERE ${scope.equipmentWhere}
+  `);
 
-  if (role.includes("nhan vien ky thuat") && userId) {
-    return {
-      type: "nhan_vien",
-      title: "Trang bị được phân công",
-      description: "Nhân viên kỹ thuật chỉ xem các trang bị đang được phân công.",
-      params: { userId },
-      equipmentJoin: `
-        INNER JOIN PhanCongTrangBi pc
-          ON tb.trang_bi_id = pc.trang_bi_id
-          AND pc.trang_thai = 1
-          AND pc.nhan_vien_id = @user_id
-      `,
-      equipmentWhere: "1 = 1",
-      orgWhere: "EXISTS (SELECT 1 FROM PhanCongTrangBi pc WHERE pc.trang_bi_id = tb.trang_bi_id AND pc.trang_thai = 1 AND pc.nhan_vien_id = @user_id)"
-    };
-  }
+  const statusResult = await applyScopeInputs(pool.request(), scope).query(`
+    SELECT
+      ISNULL(NULLIF(LTRIM(RTRIM(tb.tinh_trang)), N''), N'Chưa cập nhật') AS label,
+      COUNT(DISTINCT tb.trang_bi_id) AS value
+    FROM TrangBiKyThuat tb
+    LEFT JOIN Tau t ON tb.tau_id = t.tau_id
+    ${scope.equipmentJoin}
+    WHERE ${scope.equipmentWhere}
+    GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(tb.tinh_trang)), N''), N'Chưa cập nhật')
+    ORDER BY value DESC, label
+  `);
 
-  if (role.includes("truong nganh") && nganhId) {
-    return {
-      type: "nganh",
-      title: "Ngành phụ trách",
-      description: "Trưởng ngành xem báo cáo trong phạm vi ngành của mình.",
-      params: { nganhId },
-      equipmentJoin: "",
-      equipmentWhere: "tb.nganh_id = @nganh_id",
-      orgWhere: "tb.nganh_id = @nganh_id"
-    };
-  }
-
-  if (role.includes("thuyen truong") && tauId) {
-    return {
-      type: "tau",
-      title: "Tàu phụ trách",
-      description: "Thuyền trưởng xem toàn bộ trang bị thuộc tàu của mình.",
-      params: { tauId },
-      equipmentJoin: "",
-      equipmentWhere: "tb.tau_id = @tau_id",
-      orgWhere: "tb.tau_id = @tau_id"
-    };
-  }
-
-  if (role.includes("hai doi") && haiDoiId) {
-    return {
-      type: "hai_doi",
-      title: "Hải đội phụ trách",
-      description: "Cán bộ hải đội xem dữ liệu các tàu thuộc hải đội.",
-      params: { haiDoiId },
-      equipmentJoin: "",
-      equipmentWhere: "t.hai_doi_id = @hai_doi_id",
-      orgWhere: "t.hai_doi_id = @hai_doi_id"
-    };
-  }
-
-  if (nganhId) {
-    return {
-      type: "nganh",
-      title: "Ngành phụ trách",
-      description: "Báo cáo được giới hạn theo ngành gắn với tài khoản.",
-      params: { nganhId },
-      equipmentJoin: "",
-      equipmentWhere: "tb.nganh_id = @nganh_id",
-      orgWhere: "tb.nganh_id = @nganh_id"
-    };
-  }
-
-  if (tauId) {
-    return {
-      type: "tau",
-      title: "Tàu phụ trách",
-      description: "Báo cáo được giới hạn theo tàu gắn với tài khoản.",
-      params: { tauId },
-      equipmentJoin: "",
-      equipmentWhere: "tb.tau_id = @tau_id",
-      orgWhere: "tb.tau_id = @tau_id"
-    };
-  }
-
-  if (haiDoiId) {
-    return {
-      type: "hai_doi",
-      title: "Hải đội phụ trách",
-      description: "Báo cáo được giới hạn theo hải đội gắn với tài khoản.",
-      params: { haiDoiId },
-      equipmentJoin: "",
-      equipmentWhere: "t.hai_doi_id = @hai_doi_id",
-      orgWhere: "t.hai_doi_id = @hai_doi_id"
-    };
-  }
+  const typeResult = await applyScopeInputs(pool.request(), scope).query(`
+    SELECT
+      ISNULL(NULLIF(LTRIM(RTRIM(tb.loai_trang_bi)), N''), N'Chưa phân loại') AS label,
+      COUNT(DISTINCT tb.trang_bi_id) AS value
+    FROM TrangBiKyThuat tb
+    LEFT JOIN Tau t ON tb.tau_id = t.tau_id
+    ${scope.equipmentJoin}
+    WHERE ${scope.equipmentWhere}
+    GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(tb.loai_trang_bi)), N''), N'Chưa phân loại')
+    ORDER BY value DESC, label
+  `);
 
   return {
-    type: "toan_don_vi",
-    title: role.includes("lu doan") ? "Toàn lữ đoàn" : "Toàn hệ thống",
-    description: "Tài khoản cấp quản trị/lữ đoàn xem được dữ liệu tổng hợp toàn đơn vị.",
-    params: {},
-    equipmentJoin: "",
-    equipmentWhere: "1 = 1",
-    orgWhere: "1 = 1"
+    summary: summaryResult.recordset[0] || {},
+    byStatus: statusResult.recordset,
+    byType: typeResult.recordset
   };
 }
 
-function applyScopeInputs(request, scope) {
-  if (scope.params.userId) request.input("user_id", sql.Int, scope.params.userId);
-  if (scope.params.haiDoiId) request.input("hai_doi_id", sql.Int, scope.params.haiDoiId);
-  if (scope.params.tauId) request.input("tau_id", sql.Int, scope.params.tauId);
-  if (scope.params.nganhId) request.input("nganh_id", sql.Int, scope.params.nganhId);
-  return request;
-}
+async function queryRepairs(pool, scope, dateRange) {
+  if (
+    !(await tableExists(pool, "DeNghiSuaChua")) ||
+    !(await tableExists(pool, "ChiTietDeNghiSuaChua"))
+  ) {
+    return { summary: {}, byStatus: [] };
+  }
 
-function applyDateInputs(request, dates) {
-  request.input("tu_ngay", sql.Date, dates.tuNgay);
-  request.input("den_ngay", sql.Date, dates.denNgay);
-  return request;
-}
-
-function getDateWhere(columnName) {
-  return `
-    (@tu_ngay IS NULL OR CAST(${columnName} AS DATE) >= @tu_ngay)
-    AND (@den_ngay IS NULL OR CAST(${columnName} AS DATE) <= @den_ngay)
-  `;
-}
-
-async function queryEquipment(pool, scope, selectSql, groupOrderSql = "") {
-  const request = applyScopeInputs(pool.request(), scope);
+  const scopeCondition = getRepairScopeCondition(scope);
+  const request = applyDateInputs(applyScopeInputs(pool.request(), scope), dateRange);
+  request.input("stale_days", sql.Int, STALE_REPAIR_DAYS);
 
   const result = await request.query(`
-    ${selectSql}
+    SELECT
+      COUNT(DISTINCT dn.request_id) AS tong_so,
+      COUNT(DISTINCT CASE
+        WHEN dn.trang_thai = N'Đã sửa chữa xong' THEN dn.request_id
+      END) AS hoan_thanh,
+      COUNT(DISTINCT CASE
+        WHEN dn.trang_thai NOT IN (N'Đã sửa chữa xong', N'Từ chối') THEN dn.request_id
+      END) AS ton_dong,
+      COUNT(DISTINCT CASE
+        WHEN dn.trang_thai NOT IN (N'Đã sửa chữa xong', N'Từ chối')
+         AND DATEDIFF(DAY, dn.ngay_de_nghi, GETDATE()) > @stale_days
+        THEN dn.request_id
+      END) AS ton_lau_ngay
+    FROM DeNghiSuaChua dn
+    WHERE (@tu_ngay IS NULL OR CAST(dn.ngay_de_nghi AS DATE) >= @tu_ngay)
+      AND (@den_ngay IS NULL OR CAST(dn.ngay_de_nghi AS DATE) <= @den_ngay)
+      AND (${scopeCondition})
+  `);
+
+  const statusResult = await applyDateInputs(
+    applyScopeInputs(pool.request(), scope),
+    dateRange
+  ).query(`
+    SELECT
+      ISNULL(NULLIF(LTRIM(RTRIM(dn.trang_thai)), N''), N'Chưa xác định') AS label,
+      COUNT(DISTINCT dn.request_id) AS value
+    FROM DeNghiSuaChua dn
+    WHERE (@tu_ngay IS NULL OR CAST(dn.ngay_de_nghi AS DATE) >= @tu_ngay)
+      AND (@den_ngay IS NULL OR CAST(dn.ngay_de_nghi AS DATE) <= @den_ngay)
+      AND (${scopeCondition})
+    GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(dn.trang_thai)), N''), N'Chưa xác định')
+    ORDER BY value DESC, label
+  `);
+
+  return {
+    summary: result.recordset[0] || {},
+    byStatus: statusResult.recordset
+  };
+}
+
+async function queryMaintenance(pool, scope, dateRange) {
+  if (
+    !(await tableExists(pool, "KeHoachBaoQuan")) ||
+    !(await tableExists(pool, "ChiTietKeHoachBaoQuan"))
+  ) {
+    return { summary: {}, byStatus: [] };
+  }
+
+  const scopeCondition = getMaintenanceScopeCondition(scope);
+  const request = applyDateInputs(applyScopeInputs(pool.request(), scope), dateRange);
+  const result = await request.query(`
+    WITH scoped_plans AS
+    (
+      SELECT kh.*
+      FROM KeHoachBaoQuan kh
+      WHERE (@tu_ngay IS NULL OR kh.den_ngay >= @tu_ngay)
+        AND (@den_ngay IS NULL OR kh.tu_ngay <= @den_ngay)
+        AND (${scopeCondition})
+    ),
+    detail_summary AS
+    (
+      SELECT
+        ct.plan_id,
+        COUNT(*) AS tong_noi_dung,
+        SUM(CASE
+          WHEN NULLIF(LTRIM(RTRIM(ISNULL(ct.ket_qua, N''))), N'') IS NOT NULL
+          THEN 1 ELSE 0
+        END) AS noi_dung_hoan_thanh,
+        SUM(CASE
+          WHEN NULLIF(LTRIM(RTRIM(ISNULL(ct.ket_qua, N''))), N'') IS NULL
+          THEN 1 ELSE 0
+        END) AS noi_dung_chua_hoan_thanh
+      FROM ChiTietKeHoachBaoQuan ct
+      INNER JOIN scoped_plans sp ON sp.plan_id = ct.plan_id
+      GROUP BY ct.plan_id
+    )
+    SELECT
+      COUNT(*) AS tong_ke_hoach,
+      SUM(CASE WHEN sp.trang_thai = N'Đã phê duyệt' THEN 1 ELSE 0 END) AS da_phe_duyet,
+      SUM(CASE
+        WHEN sp.trang_thai NOT IN (N'Đã phê duyệt', N'Từ chối') THEN 1 ELSE 0
+      END) AS cho_xu_ly,
+      SUM(CASE
+        WHEN sp.den_ngay < CAST(GETDATE() AS DATE)
+         AND ISNULL(ds.noi_dung_chua_hoan_thanh, 0) > 0
+        THEN 1 ELSE 0
+      END) AS qua_han,
+      ISNULL(SUM(ds.tong_noi_dung), 0) AS tong_noi_dung,
+      ISNULL(SUM(ds.noi_dung_hoan_thanh), 0) AS noi_dung_hoan_thanh
+    FROM scoped_plans sp
+    LEFT JOIN detail_summary ds ON sp.plan_id = ds.plan_id
+  `);
+
+  const statusResult = await applyDateInputs(
+    applyScopeInputs(pool.request(), scope),
+    dateRange
+  ).query(`
+    SELECT
+      ISNULL(NULLIF(LTRIM(RTRIM(kh.trang_thai)), N''), N'Chưa xác định') AS label,
+      COUNT(*) AS value
+    FROM KeHoachBaoQuan kh
+    WHERE (@tu_ngay IS NULL OR kh.den_ngay >= @tu_ngay)
+      AND (@den_ngay IS NULL OR kh.tu_ngay <= @den_ngay)
+      AND (${scopeCondition})
+    GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(kh.trang_thai)), N''), N'Chưa xác định')
+    ORDER BY value DESC, label
+  `);
+
+  return {
+    summary: result.recordset[0] || {},
+    byStatus: statusResult.recordset
+  };
+}
+
+async function queryTechnicalPlans(pool, scope, dateRange) {
+  if (
+    !(await tableExists(pool, "KeHoachKyThuat")) ||
+    !(await tableExists(pool, "CongViecKeHoach"))
+  ) {
+    return [];
+  }
+
+  let condition = "1 = 1";
+  if (scope.type === "nhan_vien") {
+    condition = `EXISTS (
+      SELECT 1 FROM CongViecKeHoach cv
+      WHERE cv.plan_id = kh.plan_id
+        AND cv.nguoi_phu_trach_id = @user_id
+    )`;
+  } else if (scope.type === "nganh") {
+    condition = `EXISTS (
+      SELECT 1 FROM CongViecKeHoach cv
+      WHERE cv.plan_id = kh.plan_id AND cv.nganh_id = @nganh_id
+    )`;
+  } else if (scope.type === "tau") {
+    condition = `EXISTS (
+      SELECT 1 FROM CongViecKeHoach cv
+      WHERE cv.plan_id = kh.plan_id AND cv.tau_id = @tau_id
+    )`;
+  } else if (scope.type === "hai_doi") {
+    condition = `EXISTS (
+      SELECT 1 FROM CongViecKeHoach cv
+      WHERE cv.plan_id = kh.plan_id AND cv.hai_doi_id = @hai_doi_id
+    )`;
+  }
+
+  const result = await applyDateInputs(
+    applyScopeInputs(pool.request(), scope),
+    dateRange
+  ).query(`
+    SELECT
+      ISNULL(NULLIF(LTRIM(RTRIM(kh.trang_thai)), N''), N'Chưa xác định') AS label,
+      COUNT(*) AS value
+    FROM KeHoachKyThuat kh
+    WHERE (@tu_ngay IS NULL OR kh.den_ngay >= @tu_ngay)
+      AND (@den_ngay IS NULL OR kh.tu_ngay <= @den_ngay)
+      AND (${condition})
+    GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(kh.trang_thai)), N''), N'Chưa xác định')
+    ORDER BY value DESC, label
+  `);
+
+  return result.recordset;
+}
+
+async function queryActivities(pool, scope, dateRange) {
+  const hasLogs = await tableExists(pool, "NhatKyMoMay");
+  const hasMeasurements = await tableExists(pool, "LanDoThongSo");
+
+  let logs = { so_lan_mo_may: 0, so_lan_phat_hien_hong: 0, tong_gio: 0 };
+  let measurements = { so_lan_do: 0 };
+
+  if (hasLogs) {
+    const result = await applyDateInputs(
+      applyScopeInputs(pool.request(), scope),
+      dateRange
+    ).query(`
+      SELECT
+        COUNT(*) AS so_lan_mo_may,
+        SUM(CASE
+          WHEN NULLIF(LTRIM(RTRIM(ISNULL(nk.hong_hoc_phat_hien, N''))), N'') IS NOT NULL
+           AND LOWER(LTRIM(RTRIM(nk.hong_hoc_phat_hien))) NOT IN
+             (N'không', N'không có', N'không phát hiện', N'bình thường', N'tốt')
+          THEN 1 ELSE 0
+        END) AS so_lan_phat_hien_hong,
+        ISNULL(SUM(nk.so_gio_hoat_dong), 0) AS tong_gio
+      FROM NhatKyMoMay nk
+      INNER JOIN TrangBiKyThuat tb ON nk.trang_bi_id = tb.trang_bi_id
+      LEFT JOIN Tau t ON tb.tau_id = t.tau_id
+      ${scope.equipmentJoin}
+      WHERE ${scope.equipmentWhere}
+        AND (@tu_ngay IS NULL OR CAST(nk.ngay_mo_may AS DATE) >= @tu_ngay)
+        AND (@den_ngay IS NULL OR CAST(nk.ngay_mo_may AS DATE) <= @den_ngay)
+    `);
+    logs = result.recordset[0] || logs;
+  }
+
+  if (hasMeasurements) {
+    const result = await applyDateInputs(
+      applyScopeInputs(pool.request(), scope),
+      dateRange
+    ).query(`
+      SELECT COUNT(*) AS so_lan_do
+      FROM LanDoThongSo ld
+      INNER JOIN ThongSoKyThuat ts ON ld.thong_so_id = ts.thong_so_id
+      INNER JOIN TrangBiKyThuat tb ON ts.trang_bi_id = tb.trang_bi_id
+      LEFT JOIN Tau t ON tb.tau_id = t.tau_id
+      ${scope.equipmentJoin}
+      WHERE ${scope.equipmentWhere}
+        AND (@tu_ngay IS NULL OR CAST(ld.ngay_do AS DATE) >= @tu_ngay)
+        AND (@den_ngay IS NULL OR CAST(ld.ngay_do AS DATE) <= @den_ngay)
+    `);
+    measurements = result.recordset[0] || measurements;
+  }
+
+  return { ...logs, ...measurements };
+}
+
+async function queryReadiness(pool, scope, audienceKey) {
+  let groupExpression = "ISNULL(NULLIF(LTRIM(RTRIM(tb.loai_trang_bi)), N''), N'Chưa phân loại')";
+
+  if (audienceKey === "nhan_vien_ky_thuat") {
+    groupExpression = "CONCAT(ISNULL(tb.ma_trang_bi, N''), N' - ', ISNULL(tb.ten_trang_bi, N'Chưa có tên'))";
+  } else if (audienceKey === "thuyen_truong") {
+    groupExpression = "ISNULL(n.ten_nganh, N'Chưa xác định ngành')";
+  } else if (audienceKey === "hai_doi") {
+    groupExpression = "ISNULL(t.ten_tau, N'Chưa xác định tàu')";
+  } else if (audienceKey === "lu_doan" || audienceKey === "quan_tri") {
+    groupExpression = "ISNULL(hd.ten_hai_doi, N'Chưa xác định hải đội')";
+  }
+
+  const result = await applyScopeInputs(pool.request(), scope).query(`
+    SELECT
+      ${groupExpression} AS unit_name,
+      COUNT(DISTINCT tb.trang_bi_id) AS total,
+      COUNT(DISTINCT CASE WHEN ${GOOD_STATUS_SQL} THEN tb.trang_bi_id END) AS good,
+      COUNT(DISTINCT CASE WHEN ${BROKEN_STATUS_SQL} THEN tb.trang_bi_id END) AS broken,
+      CAST(ROUND(
+        100.0 * COUNT(DISTINCT CASE WHEN ${GOOD_STATUS_SQL} THEN tb.trang_bi_id END)
+        / NULLIF(COUNT(DISTINCT tb.trang_bi_id), 0),
+        0
+      ) AS INT) AS readiness_rate
     FROM TrangBiKyThuat tb
     LEFT JOIN Tau t ON tb.tau_id = t.tau_id
     LEFT JOIN HaiDoi hd ON t.hai_doi_id = hd.hai_doi_id
     LEFT JOIN Nganh n ON tb.nganh_id = n.nganh_id
     ${scope.equipmentJoin}
     WHERE ${scope.equipmentWhere}
-    ${groupOrderSql}
+    GROUP BY ${groupExpression}
+    ORDER BY readiness_rate ASC, broken DESC, unit_name ASC
   `);
 
   return result.recordset;
 }
 
-async function queryOptionalStatus(pool, tableName, scope, dateColumn, dateRange) {
-  if (!(await tableExists(pool, tableName))) return [];
-
-  const hasDetailTable = await tableExists(pool, "ChiTietDeNghiSuaChua");
-  if (scope.type === "nhan_vien" && !hasDetailTable) return [];
-
-  const request = applyDateInputs(applyScopeInputs(pool.request(), scope), dateRange);
-  let scopeCondition = "1 = 1";
-
-  if (scope.type === "nhan_vien") {
-    scopeCondition = `
-      EXISTS
+async function queryAdminQuality(pool) {
+  const result = await pool.request().query(`
+    SELECT
+      (SELECT COUNT(*) FROM NguoiDung WHERE trang_thai = 1) AS nguoi_dung_hoat_dong,
       (
-        SELECT 1
-        FROM ChiTietDeNghiSuaChua ct
-        INNER JOIN PhanCongTrangBi pc
-          ON ct.trang_bi_id = pc.trang_bi_id
-          AND pc.trang_thai = 1
-          AND pc.nhan_vien_id = @user_id
-        WHERE ct.request_id = dn.request_id
-      )
-    `;
-  } else if (scope.type === "nganh") {
-    scopeCondition = hasDetailTable
-      ? "(dn.nganh_id = @nganh_id OR tb.nganh_id = @nganh_id)"
-      : "dn.nganh_id = @nganh_id";
-  } else if (scope.type === "tau") {
-    scopeCondition = "dn.tau_id = @tau_id";
-  } else if (scope.type === "hai_doi") {
-    scopeCondition = "(dn.hai_doi_id = @hai_doi_id OR t.hai_doi_id = @hai_doi_id)";
+        SELECT COUNT(*)
+        FROM NguoiDung nd
+        INNER JOIN VaiTro vt ON nd.vai_tro_id = vt.vai_tro_id
+        WHERE nd.trang_thai = 1
+          AND (
+            (vt.ten_vai_tro IN (N'Nghiệp vụ hải đội', N'Thuyền trưởng', N'Trưởng ngành', N'Nhân viên kỹ thuật') AND nd.hai_doi_id IS NULL)
+            OR (vt.ten_vai_tro IN (N'Thuyền trưởng', N'Trưởng ngành', N'Nhân viên kỹ thuật') AND nd.tau_id IS NULL)
+            OR (vt.ten_vai_tro IN (N'Trưởng ngành', N'Nhân viên kỹ thuật') AND nd.nganh_id IS NULL)
+          )
+      ) AS tai_khoan_thieu_don_vi,
+      (
+        SELECT COUNT(*)
+        FROM TrangBiKyThuat
+        WHERE tau_id IS NULL
+           OR nganh_id IS NULL
+           OR NULLIF(LTRIM(RTRIM(ISNULL(ma_trang_bi, N''))), N'') IS NULL
+           OR NULLIF(LTRIM(RTRIM(ISNULL(tinh_trang, N''))), N'') IS NULL
+      ) AS trang_bi_thieu_du_lieu
+  `);
+
+  return result.recordset[0] || {};
+}
+
+async function queryReferenceInventory(pool, scope) {
+  const result = await applyScopeInputs(pool.request(), scope).query(`
+    SELECT
+      tb.ma_trang_bi AS ma_so,
+      tb.ten_trang_bi,
+      ISNULL(NULLIF(MAX(km.don_vi_tinh), N''), N'Hệ thống') AS don_vi_tinh,
+      tb.tinh_trang,
+      ISNULL(t.ten_tau, N'-') AS ten_tau,
+      ISNULL(n.ten_nganh, N'-') AS ten_nganh
+    FROM TrangBiKyThuat tb
+    LEFT JOIN Tau t ON tb.tau_id = t.tau_id
+    LEFT JOIN Nganh n ON tb.nganh_id = n.nganh_id
+    LEFT JOIN KhoiMay km ON km.trang_bi_id = tb.trang_bi_id
+    ${scope.equipmentJoin}
+    WHERE ${scope.equipmentWhere}
+    GROUP BY
+      tb.trang_bi_id,
+      tb.ma_trang_bi,
+      tb.ten_trang_bi,
+      tb.tinh_trang,
+      t.ten_tau,
+      n.ten_nganh
+    ORDER BY t.ten_tau, n.ten_nganh, tb.ten_trang_bi
+  `);
+
+  return result.recordset;
+}
+
+async function queryOfficialInventory(pool, scope) {
+  if (
+    !(await tableExists(pool, "DotKiemKe")) ||
+    !(await tableExists(pool, "ChiTietKiemKe"))
+  ) {
+    return null;
   }
 
-  const detailApply = hasDetailTable
-    ? `
-      OUTER APPLY
-      (
-        SELECT TOP 1 ct.trang_bi_id
-        FROM ChiTietDeNghiSuaChua ct
-        WHERE ct.request_id = dn.request_id
-      ) first_detail
-      LEFT JOIN TrangBiKyThuat tb ON first_detail.trang_bi_id = tb.trang_bi_id
-    `
-    : "";
-
-  const result = await request.query(`
-    SELECT ISNULL(src.trang_thai, N'Chưa xác định') AS label, COUNT(DISTINCT src.id) AS value
-    FROM
-    (
-      SELECT dn.request_id AS id, dn.trang_thai
-      FROM ${tableName} dn
-      LEFT JOIN Tau t ON dn.tau_id = t.tau_id
-      LEFT JOIN HaiDoi hd ON dn.hai_doi_id = hd.hai_doi_id
-      ${detailApply}
-      WHERE ${getDateWhere(`dn.${dateColumn}`)}
-      AND (${scopeCondition})
-    ) src
-    GROUP BY ISNULL(src.trang_thai, N'Chưa xác định')
-    ORDER BY value DESC, label ASC
+  const condition = getInventoryScopeCondition(scope);
+  const sessionResult = await applyScopeInputs(pool.request(), scope).query(`
+    SELECT TOP 1
+      dk.dot_kiem_ke_id,
+      dk.ma_dot,
+      dk.ten_dot,
+      dk.tu_ngay,
+      dk.den_ngay,
+      dk.thoi_diem_chot,
+      nd.ho_ten AS nguoi_chot
+    FROM DotKiemKe dk
+    LEFT JOIN NguoiDung nd ON dk.nguoi_chot_id = nd.user_id
+    WHERE dk.trang_thai = N'Đã chốt'
+      AND (${condition})
+    ORDER BY dk.thoi_diem_chot DESC, dk.dot_kiem_ke_id DESC
   `);
 
-  return result.recordset;
+  const session = sessionResult.recordset[0];
+  if (!session) return null;
+
+  const detailResult = await pool.request()
+    .input("dot_kiem_ke_id", sql.Int, session.dot_kiem_ke_id)
+    .query(`
+      SELECT
+        ct.chi_tiet_kiem_ke_id,
+        tb.ma_trang_bi AS ma_so,
+        tb.ten_trang_bi,
+        ct.don_vi_tinh,
+        ct.so_luong_so_sach,
+        ct.so_luong_thuc_te,
+        ct.cap_1,
+        ct.cap_2,
+        ct.cap_3,
+        ct.cap_4,
+        ct.cap_5,
+        ct.thua,
+        ct.thieu,
+        ct.thuyet_minh
+      FROM ChiTietKiemKe ct
+      INNER JOIN TrangBiKyThuat tb ON ct.trang_bi_id = tb.trang_bi_id
+      WHERE ct.dot_kiem_ke_id = @dot_kiem_ke_id
+      ORDER BY tb.loai_trang_bi, tb.ten_trang_bi
+    `);
+
+  return { session, rows: detailResult.recordset };
 }
 
-async function queryKeHoachKyThuat(pool, scope, dateRange) {
-  const hasPlan = await tableExists(pool, "KeHoachKyThuat");
-  if (!hasPlan) return [];
+function percentage(part, total) {
+  const partNumber = Number(part || 0);
+  const totalNumber = Number(total || 0);
+  return totalNumber > 0 ? Math.round((partNumber / totalNumber) * 100) : 0;
+}
 
-  const hasWork = await tableExists(pool, "CongViecKeHoach");
-  const request = applyDateInputs(applyScopeInputs(pool.request(), scope), dateRange);
+function countPendingForAudience(items, audienceKey) {
+  const target = {
+    thuyen_truong: "thuyền trưởng",
+    hai_doi: "hải đội",
+    lu_doan: "lữ đoàn"
+  }[audienceKey];
 
-  let whereScope = "1 = 1";
-
-  if (scope.type !== "toan_don_vi") {
-    if (!hasWork) return [];
-
-    if (scope.type === "nhan_vien") {
-      whereScope = `
-        EXISTS
-        (
-          SELECT 1
-          FROM CongViecKeHoach cv
-          INNER JOIN TrangBiKyThuat tb ON cv.nganh_id = tb.nganh_id
-          INNER JOIN PhanCongTrangBi pc
-            ON tb.trang_bi_id = pc.trang_bi_id
-            AND pc.trang_thai = 1
-            AND pc.nhan_vien_id = @user_id
-          WHERE cv.plan_id = kh.plan_id
-        )
-      `;
-    } else if (scope.type === "nganh") {
-      whereScope = "EXISTS (SELECT 1 FROM CongViecKeHoach cv WHERE cv.plan_id = kh.plan_id AND cv.nganh_id = @nganh_id)";
-    } else if (scope.type === "tau") {
-      whereScope = "EXISTS (SELECT 1 FROM CongViecKeHoach cv WHERE cv.plan_id = kh.plan_id AND cv.tau_id = @tau_id)";
-    } else if (scope.type === "hai_doi") {
-      whereScope = "EXISTS (SELECT 1 FROM CongViecKeHoach cv WHERE cv.plan_id = kh.plan_id AND cv.hai_doi_id = @hai_doi_id)";
-    }
+  if (!target) {
+    return items.reduce((sum, item) => {
+      const label = String(item.label || "").toLowerCase();
+      return label.includes("gửi") || label.includes("chờ")
+        ? sum + Number(item.value || 0)
+        : sum;
+    }, 0);
   }
 
-  const result = await request.query(`
-    SELECT ISNULL(kh.trang_thai, N'Chưa xác định') AS label, COUNT(*) AS value
-    FROM KeHoachKyThuat kh
-    WHERE ${getDateWhere("kh.ngay_tao")}
-    AND (${whereScope})
-    GROUP BY ISNULL(kh.trang_thai, N'Chưa xác định')
-    ORDER BY value DESC, label ASC
-  `);
-
-  return result.recordset;
+  return items.reduce((sum, item) => {
+    const label = String(item.label || "").toLowerCase();
+    return label.includes(target) && (label.includes("gửi") || label.includes("chờ"))
+      ? sum + Number(item.value || 0)
+      : sum;
+  }, 0);
 }
 
-async function queryKeHoachBaoQuan(pool, scope, dateRange) {
-  if (!(await tableExists(pool, "KeHoachBaoQuan"))) return [];
+function card(key, label, value, tone, help) {
+  return { key, label, value: Number(value || 0), tone, help };
+}
 
-  const hasDetailTable = await tableExists(pool, "ChiTietKeHoachBaoQuan");
-  if (scope.type === "nhan_vien" && !hasDetailTable) return [];
+function buildCards(audienceKey, data) {
+  const equipment = data.equipment.summary;
+  const repair = data.repairs.summary;
+  const maintenance = data.maintenance.summary;
+  const totals = data.totals;
+  const readinessRate = percentage(equipment.tot, equipment.tong_trang_bi);
+  const completionRate = percentage(
+    maintenance.noi_dung_hoan_thanh,
+    maintenance.tong_noi_dung
+  );
+  const pending = countPendingForAudience(
+    [...data.repairs.byStatus, ...data.maintenance.byStatus],
+    audienceKey
+  );
 
-  const request = applyDateInputs(applyScopeInputs(pool.request(), scope), dateRange);
-  let whereScope = "1 = 1";
-
-  if (scope.type === "nhan_vien") {
-    whereScope = `
-      EXISTS
-      (
-        SELECT 1
-        FROM ChiTietKeHoachBaoQuan ct
-        INNER JOIN PhanCongTrangBi pc
-          ON ct.trang_bi_id = pc.trang_bi_id
-          AND pc.trang_thai = 1
-          AND pc.nhan_vien_id = @user_id
-        WHERE ct.plan_id = kh.plan_id
-      )
-    `;
-  } else if (scope.type === "nganh") {
-    whereScope = "kh.nganh_id = @nganh_id";
-  } else if (scope.type === "tau") {
-    whereScope = "kh.tau_id = @tau_id";
-  } else if (scope.type === "hai_doi") {
-    whereScope = "EXISTS (SELECT 1 FROM Tau t WHERE t.tau_id = kh.tau_id AND t.hai_doi_id = @hai_doi_id)";
+  if (audienceKey === "nhan_vien_ky_thuat") {
+    return [
+      card("assigned", "Trang bị được phân công", equipment.tong_trang_bi, "primary", "Phân công còn hiệu lực"),
+      card("completed", "Hoàn thành nội dung", maintenance.noi_dung_hoan_thanh, "success", `${completionRate}% nội dung trong kỳ`),
+      card("overdue", "Kế hoạch quá hạn", maintenance.qua_han, "danger", "Còn nội dung chưa nhập kết quả"),
+      card("repair_backlog", "Sửa chữa tồn đọng", repair.ton_dong, "warning", "Chưa hoàn thành hoặc từ chối"),
+      card("measurements", "Lần đo thông số", data.activities.so_lan_do, "neutral", "Trong khoảng thời gian đã chọn")
+    ];
   }
 
-  const result = await request.query(`
-    SELECT ISNULL(kh.trang_thai, N'Chưa xác định') AS label, COUNT(*) AS value
-    FROM KeHoachBaoQuan kh
-    WHERE ${getDateWhere("kh.ngay_tao")}
-    AND (${whereScope})
-    GROUP BY ISNULL(kh.trang_thai, N'Chưa xác định')
-    ORDER BY value DESC, label ASC
-  `);
+  if (audienceKey === "truong_nganh") {
+    return [
+      card("equipment", "Tổng trang bị", equipment.tong_trang_bi, "primary", "Thuộc ngành phụ trách"),
+      card("readiness", "Mức sẵn sàng (%)", readinessRate, readinessRate >= 90 ? "success" : "warning", "Theo định nghĩa KPI tình trạng tốt"),
+      card("unassigned", "Chưa phân công", equipment.chua_phan_cong, "warning", "Không có phân công kỹ thuật hiệu lực"),
+      card("overdue", "Kế hoạch quá hạn", maintenance.qua_han, "danger", "Đã quá ngày kết thúc"),
+      card("repair_backlog", "Sửa chữa tồn đọng", repair.ton_dong, "warning", "Hồ sơ chưa kết thúc"),
+      card("completion", "Hoàn thành công việc (%)", completionRate, "success", "Nội dung đã có kết quả")
+    ];
+  }
 
-  return result.recordset;
+  if (audienceKey === "thuyen_truong") {
+    return [
+      card("readiness", "Sẵn sàng toàn tàu (%)", readinessRate, readinessRate >= 90 ? "success" : "warning", "Tỷ lệ trang bị tốt"),
+      card("broken", "Trang bị hỏng", equipment.hong, "danger", "Hỏng, lỗi hoặc đang/chờ sửa"),
+      card("pending", "Hồ sơ chờ duyệt", pending, "warning", "Đang chờ cấp thuyền trưởng"),
+      card("overdue", "Kế hoạch quá hạn", maintenance.qua_han, "danger", "Còn nội dung chưa hoàn thành"),
+      card("repair_backlog", "Sửa chữa tồn đọng", repair.ton_dong, "warning", "Trong phạm vi tàu"),
+      card("operation_hours", "Giờ hoạt động", data.activities.tong_gio, "neutral", "Tổng nhật ký mở máy trong kỳ")
+    ];
+  }
+
+  if (audienceKey === "hai_doi") {
+    return [
+      card("ships", "Tổng tàu", totals.tong_tau, "primary", "Thuộc hải đội"),
+      card("readiness", "Sẵn sàng hải đội (%)", readinessRate, readinessRate >= 90 ? "success" : "warning", "Tỷ lệ trang bị tốt"),
+      card("broken", "Trang bị hỏng", equipment.hong, "danger", "Cần theo dõi xử lý"),
+      card("pending", "Hồ sơ chờ duyệt", pending, "warning", "Đang chờ cấp hải đội"),
+      card("overdue", "Kế hoạch quá hạn", maintenance.qua_han, "danger", "Theo các tàu thuộc hải đội"),
+      card("repair_backlog", "Sửa chữa tồn đọng", repair.ton_dong, "warning", "Hồ sơ chưa kết thúc")
+    ];
+  }
+
+  if (audienceKey === "lu_doan") {
+    return [
+      card("fleets", "Tổng hải đội", totals.tong_hai_doi, "primary", "Cơ cấu toàn lữ đoàn"),
+      card("ships", "Tổng tàu", totals.tong_tau, "primary", "Cơ cấu toàn lữ đoàn"),
+      card("readiness", "Sẵn sàng toàn đơn vị (%)", readinessRate, readinessRate >= 90 ? "success" : "warning", "Tỷ lệ trang bị tốt"),
+      card("broken", "Trang bị hỏng", equipment.hong, "danger", "Điểm bất thường cần chỉ huy"),
+      card("repair_backlog", "Sửa chữa tồn đọng", repair.ton_dong, "warning", "Chưa hoàn thành hoặc từ chối"),
+      card("stale_repairs", "Tồn sửa chữa lâu ngày", repair.ton_lau_ngay, "danger", `Quá ${STALE_REPAIR_DAYS} ngày`)
+    ];
+  }
+
+  return [
+    card("active_users", "Tài khoản hoạt động", data.admin.nguoi_dung_hoat_dong, "primary", "Đang được phép đăng nhập"),
+    card("missing_scope", "Tài khoản thiếu đơn vị", data.admin.tai_khoan_thieu_don_vi, "danger", "Thiếu hải đội, tàu hoặc ngành bắt buộc"),
+    card("equipment", "Tổng trang bị", equipment.tong_trang_bi, "primary", "Toàn hệ thống"),
+    card("missing_data", "Trang bị thiếu dữ liệu", data.admin.trang_bi_thieu_du_lieu, "danger", "Thiếu mã, đơn vị hoặc tình trạng"),
+    card("unassigned", "Trang bị chưa phân công", equipment.chua_phan_cong, "warning", "Không có phân công hiệu lực"),
+    card("org_units", "Đơn vị quản lý", Number(totals.tong_hai_doi || 0) + Number(totals.tong_tau || 0) + Number(totals.tong_nganh || 0), "neutral", "Hải đội, tàu và ngành")
+  ];
 }
+
+function buildBreakdowns(audienceKey, data) {
+  const sources = {
+    equipment_status: { key: "equipment_status", title: "Trang bị theo tình trạng", items: data.equipment.byStatus },
+    equipment_type: { key: "equipment_type", title: "Trang bị theo loại", items: data.equipment.byType },
+    maintenance: { key: "maintenance", title: "Kế hoạch bảo quản", items: data.maintenance.byStatus },
+    repairs: { key: "repairs", title: "Đề nghị sửa chữa", items: data.repairs.byStatus },
+    technical_plans: { key: "technical_plans", title: "Kế hoạch kỹ thuật", items: data.technicalPlans }
+  };
+
+  const config = {
+    nhan_vien_ky_thuat: ["maintenance", "repairs"],
+    truong_nganh: ["equipment_status", "maintenance", "repairs"],
+    thuyen_truong: ["equipment_status", "maintenance", "repairs"],
+    hai_doi: ["equipment_status", "maintenance", "repairs", "technical_plans"],
+    lu_doan: ["equipment_status", "maintenance", "repairs", "technical_plans"],
+    quan_tri: ["equipment_status", "equipment_type"]
+  };
+
+  return config[audienceKey].map((key) => sources[key]);
+}
+
+function buildActionItems(data) {
+  const items = [];
+
+  if (Number(data.equipment.summary.hong || 0) > 0) {
+    items.push({
+      severity: "danger",
+      title: "Trang bị hỏng cần xử lý",
+      value: Number(data.equipment.summary.hong),
+      description: "Rà soát đề nghị sửa chữa và người chịu trách nhiệm."
+    });
+  }
+  if (Number(data.maintenance.summary.qua_han || 0) > 0) {
+    items.push({
+      severity: "danger",
+      title: "Kế hoạch bảo quản quá hạn",
+      value: Number(data.maintenance.summary.qua_han),
+      description: "Đã quá ngày kết thúc nhưng còn nội dung chưa có kết quả."
+    });
+  }
+  if (Number(data.repairs.summary.ton_lau_ngay || 0) > 0) {
+    items.push({
+      severity: "warning",
+      title: "Sửa chữa tồn lâu ngày",
+      value: Number(data.repairs.summary.ton_lau_ngay),
+      description: `Hồ sơ chưa kết thúc sau hơn ${STALE_REPAIR_DAYS} ngày.`
+    });
+  }
+  if (Number(data.equipment.summary.chua_phan_cong || 0) > 0) {
+    items.push({
+      severity: "warning",
+      title: "Trang bị chưa được phân công",
+      value: Number(data.equipment.summary.chua_phan_cong),
+      description: "Cần gắn nhân viên kỹ thuật chịu trách nhiệm."
+    });
+  }
+
+  return items;
+}
+
+router.use(requireSession);
 
 router.get("/tongquan", async (req, res) => {
   try {
+    const dateRange = getDateRange(req.query);
     const pool = await connectDB();
     await ensurePhanCongTable(pool);
 
-    const scope = getScope(req.query);
-    const dateRange = {
-      tuNgay: formatDateInput(req.query.tu_ngay),
-      denNgay: formatDateInput(req.query.den_ngay)
+    const audienceKey = getAudienceKey(req.user.ten_vai_tro);
+    const audience = AUDIENCE_PROFILES[audienceKey];
+    const scope = getReportScope(req.user);
+
+    const [
+      organizationTotals,
+      equipment,
+      repairs,
+      maintenance,
+      technicalPlans,
+      activities,
+      readiness,
+      referenceInventory,
+      officialInventory,
+      admin
+    ] = await Promise.all([
+      queryOrganizationTotals(pool, scope),
+      queryEquipment(pool, scope),
+      queryRepairs(pool, scope, dateRange),
+      queryMaintenance(pool, scope, dateRange),
+      queryTechnicalPlans(pool, scope, dateRange),
+      queryActivities(pool, scope, dateRange),
+      queryReadiness(pool, scope, audienceKey),
+      queryReferenceInventory(pool, scope),
+      queryOfficialInventory(pool, scope),
+      audienceKey === "quan_tri" ? queryAdminQuality(pool) : Promise.resolve({})
+    ]);
+
+    const totals = {
+      ...organizationTotals,
+      tong_trang_bi: Number(equipment.summary.tong_trang_bi || 0)
+    };
+    const reportData = {
+      totals,
+      equipment,
+      repairs,
+      maintenance,
+      technicalPlans,
+      activities,
+      admin
     };
 
-    const totals = await queryEquipment(pool, scope, `
-      SELECT
-        COUNT(DISTINCT hd.hai_doi_id) AS tong_hai_doi,
-        COUNT(DISTINCT t.tau_id) AS tong_tau,
-        COUNT(DISTINCT n.nganh_id) AS tong_nganh,
-        COUNT(*) AS tong_trang_bi
-    `);
-
-    const equipmentByStatus = await queryEquipment(pool, scope, `
-      SELECT ISNULL(NULLIF(LTRIM(RTRIM(tb.tinh_trang)), N''), N'Chưa cập nhật') AS label, COUNT(*) AS value
-    `, `
-      GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(tb.tinh_trang)), N''), N'Chưa cập nhật')
-      ORDER BY value DESC, label ASC
-    `);
-
-    const equipmentByType = await queryEquipment(pool, scope, `
-      SELECT ISNULL(NULLIF(LTRIM(RTRIM(tb.loai_trang_bi)), N''), N'Chưa phân loại') AS label, COUNT(*) AS value
-    `, `
-      GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(tb.loai_trang_bi)), N''), N'Chưa phân loại')
-      ORDER BY value DESC, label ASC
-    `);
-
-    const equipmentByOrg = await queryEquipment(pool, scope, `
-      SELECT
-        ISNULL(hd.ten_hai_doi, N'Chưa xác định') AS ten_hai_doi,
-        ISNULL(t.ten_tau, N'Chưa xác định') AS ten_tau,
-        ISNULL(n.ten_nganh, N'Chưa xác định') AS ten_nganh,
-        COUNT(*) AS tong_so
-    `, `
-      GROUP BY ISNULL(hd.ten_hai_doi, N'Chưa xác định'), ISNULL(t.ten_tau, N'Chưa xác định'), ISNULL(n.ten_nganh, N'Chưa xác định')
-      ORDER BY ten_hai_doi ASC, ten_tau ASC, ten_nganh ASC
-    `);
-
-    const inventoryRows = await queryEquipment(pool, scope, `
-      SELECT
-        ISNULL(NULLIF(LTRIM(RTRIM(tb.loai_trang_bi)), N''), N'CHƯA PHÂN LOẠI') AS nhom_trang_bi,
-        ISNULL(NULLIF(LTRIM(RTRIM(tb.ma_trang_bi)), N''), N'Chưa có mã') AS ma_so,
-        ISNULL(NULLIF(LTRIM(RTRIM(tb.ten_trang_bi)), N''), N'Chưa có tên') AS ten_trang_bi,
-        N'HT' AS don_vi_tinh,
-        COUNT(*) AS so_luong_so_sach,
-        COUNT(*) AS tong_so_kiem_tra,
-        SUM(CASE WHEN LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%tốt%' OR LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%bình thường%' THEN 1 ELSE 0 END) AS cap_1,
-        SUM(CASE WHEN LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%bảo dưỡng%' THEN 1 ELSE 0 END) AS cap_2,
-        SUM(CASE WHEN LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%hỏng%' OR LOWER(ISNULL(tb.tinh_trang, N'')) LIKE N'%sửa chữa%' THEN 1 ELSE 0 END) AS cap_3,
-        0 AS cap_4,
-        0 AS cap_5,
-        CASE WHEN COUNT(*) > COUNT(*) THEN COUNT(*) - COUNT(*) ELSE 0 END AS thua,
-        CASE WHEN COUNT(*) < COUNT(*) THEN COUNT(*) - COUNT(*) ELSE 0 END AS thieu,
-        MAX(NULLIF(LTRIM(RTRIM(tb.ghi_chu)), N'')) AS thuyet_minh
-    `, `
-      GROUP BY
-        ISNULL(NULLIF(LTRIM(RTRIM(tb.loai_trang_bi)), N''), N'CHƯA PHÂN LOẠI'),
-        ISNULL(NULLIF(LTRIM(RTRIM(tb.ma_trang_bi)), N''), N'Chưa có mã'),
-        ISNULL(NULLIF(LTRIM(RTRIM(tb.ten_trang_bi)), N''), N'Chưa có tên')
-      ORDER BY nhom_trang_bi ASC, ten_trang_bi ASC
-    `);
-
-    const repairByStatus = await queryOptionalStatus(
-      pool,
-      "DeNghiSuaChua",
-      scope,
-      "ngay_de_nghi",
-      dateRange
-    );
-
-    const keHoachKyThuatByStatus = await queryKeHoachKyThuat(pool, scope, dateRange);
-    const keHoachBaoQuanByStatus = await queryKeHoachBaoQuan(pool, scope, dateRange);
-
-    res.json({
+    return res.json({
+      generatedAt: new Date().toISOString(),
+      audience,
       scope: {
         type: scope.type,
         title: scope.title,
-        description: scope.description
+        detail: scope.detail,
+        user: {
+          ho_ten: req.user.ho_ten,
+          ten_vai_tro: req.user.ten_vai_tro
+        }
       },
       filters: dateRange,
-      totals: totals[0] || {
-        tong_hai_doi: 0,
-        tong_tau: 0,
-        tong_nganh: 0,
-        tong_trang_bi: 0
+      kpiDefinitions: KPI_DEFINITIONS,
+      cards: buildCards(audienceKey, reportData),
+      breakdowns: buildBreakdowns(audienceKey, reportData),
+      readiness: {
+        title: audience.readinessTitle,
+        rows: readiness
       },
-      equipmentByStatus,
-      equipmentByType,
-      equipmentByOrg,
-      repairByStatus,
-      keHoachKyThuatByStatus,
-      keHoachBaoQuanByStatus,
-      inventoryRows
+      actionItems: buildActionItems(reportData),
+      referenceInventory: {
+        official: false,
+        title: "Tổng hợp trang bị hiện có (tham khảo)",
+        warning: "Không phải biên bản kiểm kê. Số liệu này phản ánh trạng thái hiện tại và chưa có số sổ sách, số thực tế, phân cấp chất lượng hoặc thời điểm chốt.",
+        rows: referenceInventory
+      },
+      officialInventory
     });
-  } catch (err) {
-    res.status(500).json({
+  } catch (error) {
+    return res.status(error.status || 500).json({
       success: false,
-      error: err.message
+      error: error.message
     });
   }
 });

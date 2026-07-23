@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const { connectDB } = require("../config/db");
+const { createSessionToken, requireSession } = require("../middleware/auth-session");
 
 router.post("/login", async (req, res) => {
     try {
@@ -48,10 +49,13 @@ router.post("/login", async (req, res) => {
             });
         }
 
+        const user = result.recordset[0];
+
         res.json({
             success: true,
             message: "Đăng nhập thành công",
-            user: result.recordset[0]
+            token: createSessionToken(user.user_id),
+            user
         });
 
     } catch (err) {
@@ -60,6 +64,13 @@ router.post("/login", async (req, res) => {
             error: err.message
         });
     }
+});
+
+router.get("/me", requireSession, (req, res) => {
+    res.json({
+        success: true,
+        user: req.user
+    });
 });
 
 module.exports = router;

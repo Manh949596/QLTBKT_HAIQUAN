@@ -34,6 +34,7 @@ function Login({ setUser }) {
       if (res.data.success) {
         setUser({
           ...res.data.user,
+          session_token: res.data.token,
           ngay_dang_nhap: res.data.user?.ngay_dang_nhap || getLocalDate()
         });
         setMessage("");
