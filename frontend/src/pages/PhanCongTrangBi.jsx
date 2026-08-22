@@ -4,24 +4,49 @@ import axios from "axios";
 function PhanCongTrangBi({ user, trangBi, onClose }) {
   const [nhanVien, setNhanVien] = useState([]);
   const [phanCong, setPhanCong] = useState([]);
+  const [nhanVienError, setNhanVienError] = useState("");
   const [form, setForm] = useState({
     nhan_vien_id: "",
     nhiem_vu: ""
   });
 
   useEffect(() => {
-    loadNhanVien();
-    loadPhanCong();
-  }, [trangBi]);
+    let active = true;
 
-  const loadNhanVien = async () => {
-    if (!user?.nganh_id) return;
+    const loadInitialData = async () => {
+      if (user?.nganh_id) {
+        try {
+          const employeeResponse = await axios.get(
+            `http://localhost:3000/api/phancong/nhanvien/nganh/${user.nganh_id}`
+          );
+          if (active) {
+            setNhanVien(Array.isArray(employeeResponse.data) ? employeeResponse.data : []);
+            setNhanVienError("");
+          }
+        } catch (err) {
+          if (active) {
+            setNhanVien([]);
+            setNhanVienError(
+              err.response?.data?.error || "Không tải được danh sách nhân viên kỹ thuật."
+            );
+          }
+        }
+      }
 
-    const res = await axios.get(
-      `http://localhost:3000/api/phancong/nhanvien/nganh/${user.nganh_id}`
-    );
-    setNhanVien(res.data);
-  };
+      if (trangBi?.trang_bi_id) {
+        const assignmentResponse = await axios.get(
+          `http://localhost:3000/api/phancong/trangbi/${trangBi.trang_bi_id}`
+        );
+        if (active) setPhanCong(assignmentResponse.data);
+      }
+    };
+
+    const timer = window.setTimeout(loadInitialData, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [user?.nganh_id, trangBi?.trang_bi_id]);
 
   const loadPhanCong = async () => {
     if (!trangBi?.trang_bi_id) return;
@@ -101,13 +126,20 @@ function PhanCongTrangBi({ user, trangBi, onClose }) {
             onChange={handleChange}
             required
           >
-            <option value="">-- Chọn nhân viên --</option>
+            <option value="">
+              {nhanVien.length > 0
+                ? "-- Chọn nhân viên kỹ thuật --"
+                : "-- Ngành chưa có nhân viên kỹ thuật --"}
+            </option>
             {nhanVien.map((item) => (
               <option key={item.user_id} value={item.user_id}>
-                {item.ho_ten} {item.chuc_vu ? `- ${item.chuc_vu}` : ""}
+                {item.ho_ten} - {item.ten_vai_tro || "Nhân viên kỹ thuật"}
               </option>
             ))}
           </select>
+          <small className={nhanVienError ? "assignment-employee-error" : "assignment-employee-count"}>
+            {nhanVienError || `${nhanVien.length} nhân viên kỹ thuật thuộc ngành này`}
+          </small>
         </div>
 
         <div className="form-group assignment-task">

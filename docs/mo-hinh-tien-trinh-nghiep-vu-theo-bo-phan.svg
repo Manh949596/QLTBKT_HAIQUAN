@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2600" height="1800" viewBox="0 0 2600 1800">
+  <defs>
+    <style>
+      .title{font:700 40px "Times New Roman",serif;fill:#111}
+      .dept-name{font:700 19px Arial,"DejaVu Sans",sans-serif;fill:#111;text-anchor:middle}
+      .dept-code{font:700 17px Arial,"DejaVu Sans",sans-serif;fill:#111;text-anchor:middle}
+      .fn{font:500 17px Arial,"DejaVu Sans",sans-serif;fill:#222}
+      .flow{font:500 16px Arial,"DejaVu Sans",sans-serif;fill:#222;text-anchor:middle}
+      .caption{font:italic 500 30px "Times New Roman",serif;fill:#111;text-anchor:middle}
+      .dept{fill:#fff;stroke:#555;stroke-width:2}
+      .head{fill:#f6f6f6;stroke:#555;stroke-width:2}
+      .icon-box{fill:#fff;stroke:#777;stroke-width:1.4}
+      .divider{stroke:#777;stroke-width:1.2}
+      .arrow{fill:none;stroke:#555;stroke-width:2;marker-end:url(#arr)}
+      .arrow-soft{fill:none;stroke:#777;stroke-width:1.8;marker-end:url(#arrSoft)}
+    </style>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0 0L10 4L0 8Z" fill="#555"/>
+    </marker>
+    <marker id="arrSoft" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0 0L10 4L0 8Z" fill="#777"/>
+    </marker>
+  </defs>
+
+  <rect width="2600" height="1800" fill="#fff"/>
+  <text x="120" y="70" class="title">1.4.2. Mô hình tiến trình nghiệp vụ</text>
+
+  <!-- BP01: Chỉ huy Lữ đoàn -->
+  <g>
+    <rect x="980" y="125" width="640" height="315" class="dept"/>
+    <rect x="980" y="125" width="640" height="78" class="head"/>
+    <rect x="980" y="125" width="27" height="27" class="icon-box"/>
+    <text x="993.5" y="145" font-family="Arial" font-size="15" text-anchor="middle">≡</text>
+    <text x="1300" y="158" class="dept-name">CHỈ HUY LỮ ĐOÀN</text>
+    <text x="1300" y="184" class="dept-code">(BP01)</text>
+    <text x="1010" y="236" class="fn">＋ Tiếp nhận kế hoạch kỹ thuật được trình lên</text>
+    <text x="1010" y="272" class="fn">＋ Xem xét kế hoạch và các công việc kèm theo</text>
+    <text x="1010" y="308" class="fn">＋ Phê duyệt hoặc từ chối kế hoạch kỹ thuật</text>
+    <text x="1010" y="344" class="fn">＋ Theo dõi tình hình trang bị và kết quả thực hiện</text>
+    <text x="1010" y="380" class="fn">＋ Khai thác báo cáo, thống kê phục vụ chỉ huy</text>
+    <text x="1010" y="416" class="fn">＋ Quy trình tham gia: QT02</text>
+  </g>
+
+  <!-- BP02: Quản trị viên -->
+  <g>
+    <rect x="120" y="530" width="700" height="395" class="dept"/>
+    <rect x="120" y="530" width="700" height="78" class="head"/>
+    <rect x="120" y="530" width="27" height="27" class="icon-box"/>
+    <text x="133.5" y="550" font-family="Arial" font-size="15" text-anchor="middle">≡</text>
+    <text x="470" y="563" class="dept-name">QUẢN TRỊ VIÊN HỆ THỐNG</text>
+    <text x="470" y="589" class="dept-code">(BP02)</text>
+    <text x="150" y="642" class="fn">＋ Quản lý tài khoản, vai trò và trạng thái người dùng</text>
+    <text x="150" y="680" class="fn">＋ Quản lý Hải đội, tàu, ngành và dữ liệu dùng chung</text>
+    <text x="150" y="718" class="fn">＋ Quản lý hồ sơ trang bị, khối máy và thông số kỹ thuật</text>
+    <text x="150" y="756" class="fn">＋ Lập kế hoạch kỹ thuật thủ công hoặc tự động</text>
+    <text x="150" y="794" class="fn">＋ Trình phê duyệt, chỉnh sửa và ban hành kế hoạch</text>
+    <text x="150" y="832" class="fn">＋ Theo dõi, kiểm tra và hỗ trợ xử lý dữ liệu hệ thống</text>
+    <text x="150" y="870" class="fn">＋ Quy trình tham gia: QT01, QT02, QT03, QT04, QT05, QT06</text>
+  </g>
+
+  <!-- BP03: Hải đội trưởng -->
+  <g>
+    <rect x="1780" y="530" width="700" height="395" class="dept"/>
+    <rect x="1780" y="530" width="700" height="78" class="head"/>
+    <rect x="1780" y="530" width="27" height="27" class="icon-box"/>
+    <text x="1793.5" y="550" font-family="Arial" font-size="15" text-anchor="middle">≡</text>
+    <text x="2130" y="563" class="dept-name">HẢI ĐỘI TRƯỞNG</text>
+    <text x="2130" y="589" class="dept-code">(BP03)</text>
+    <text x="1810" y="642" class="fn">＋ Theo dõi danh sách tàu và trang bị thuộc Hải đội</text>
+    <text x="1810" y="680" class="fn">＋ Kiểm tra tình trạng kỹ thuật tại các tàu trực thuộc</text>
+    <text x="1810" y="718" class="fn">＋ Theo dõi kế hoạch, BQĐP–KSĐK và sửa chữa</text>
+    <text x="1810" y="756" class="fn">＋ Theo dõi tiến độ và kết quả kiểm kê của các tàu</text>
+    <text x="1810" y="794" class="fn">＋ Tổng hợp số liệu trong phạm vi Hải đội</text>
+    <text x="1810" y="832" class="fn">＋ Báo cáo tình hình lên Chỉ huy Lữ đoàn</text>
+    <text x="1810" y="870" class="fn">＋ Quy trình tham gia: QT01, QT02, QT03, QT04, QT05, QT06</text>
+  </g>
+
+  <!-- BP06: Nhân viên kỹ thuật -->
+  <g>
+    <rect x="120" y="1160" width="700" height="405" class="dept"/>
+    <rect x="120" y="1160" width="700" height="78" class="head"/>
+    <rect x="120" y="1160" width="27" height="27" class="icon-box"/>
+    <text x="133.5" y="1180" font-family="Arial" font-size="15" text-anchor="middle">≡</text>
+    <text x="470" y="1193" class="dept-name">NHÂN VIÊN KỸ THUẬT</text>
+    <text x="470" y="1219" class="dept-code">(BP06)</text>
+    <text x="150" y="1272" class="fn">＋ Trực tiếp kiểm tra, vận hành và bảo dưỡng trang bị</text>
+    <text x="150" y="1310" class="fn">＋ Thực hiện kế hoạch và phiếu công nghệ được giao</text>
+    <text x="150" y="1348" class="fn">＋ Ghi nhận tình trạng và hiện tượng hư hỏng</text>
+    <text x="150" y="1386" class="fn">＋ Lập hoặc cập nhật đề nghị sửa chữa</text>
+    <text x="150" y="1424" class="fn">＋ Ghi nhật ký mở máy và kết quả đo thông số</text>
+    <text x="150" y="1462" class="fn">＋ Thực hiện kiểm kê và cập nhật kết quả thực tế</text>
+    <text x="150" y="1500" class="fn">＋ Quy trình tham gia: QT03, QT04, QT05, QT06</text>
+  </g>
+
+  <!-- BP05: Trưởng ngành -->
+  <g>
+    <rect x="950" y="1120" width="700" height="445" class="dept"/>
+    <rect x="950" y="1120" width="700" height="78" class="head"/>
+    <rect x="950" y="1120" width="27" height="27" class="icon-box"/>
+    <text x="963.5" y="1140" font-family="Arial" font-size="15" text-anchor="middle">≡</text>
+    <text x="1300" y="1153" class="dept-name">TRƯỞNG NGÀNH</text>
+    <text x="1300" y="1179" class="dept-code">(BP05)</text>
+    <text x="980" y="1232" class="fn">＋ Quản lý trang bị và khối máy thuộc ngành phụ trách</text>
+    <text x="980" y="1270" class="fn">＋ Theo dõi tình trạng và thông số kỹ thuật</text>
+    <text x="980" y="1308" class="fn">＋ Tổ chức thực hiện kế hoạch BQĐP–KSĐK</text>
+    <text x="980" y="1346" class="fn">＋ Kiểm tra phiếu công nghệ và phân công nhân viên</text>
+    <text x="980" y="1384" class="fn">＋ Kiểm tra, xử lý vấn đề bảo dưỡng và sửa chữa</text>
+    <text x="980" y="1422" class="fn">＋ Theo dõi, xác nhận kết quả kiểm kê của ngành</text>
+    <text x="980" y="1460" class="fn">＋ Báo cáo tình trạng và kết quả lên Thuyền trưởng</text>
+    <text x="980" y="1498" class="fn">＋ Quy trình tham gia: QT01, QT03, QT04, QT05, QT06</text>
+  </g>
+
+  <!-- BP04: Thuyền trưởng -->
+  <g>
+    <rect x="1780" y="1120" width="700" height="445" class="dept"/>
+    <rect x="1780" y="1120" width="700" height="78" class="head"/>
+    <rect x="1780" y="1120" width="27" height="27" class="icon-box"/>
+    <text x="1793.5" y="1140" font-family="Arial" font-size="15" text-anchor="middle">≡</text>
+    <text x="2130" y="1153" class="dept-name">THUYỀN TRƯỞNG</text>
+    <text x="2130" y="1179" class="dept-code">(BP04)</text>
+    <text x="1810" y="1232" class="fn">＋ Quản lý, theo dõi tình trạng trang bị trên tàu</text>
+    <text x="1810" y="1270" class="fn">＋ Tiếp nhận kế hoạch kỹ thuật đã được ban hành</text>
+    <text x="1810" y="1308" class="fn">＋ Tổ chức thực hiện công tác kỹ thuật tại tàu</text>
+    <text x="1810" y="1346" class="fn">＋ Chỉ đạo ngành thực hiện BQBD, sửa chữa, kiểm kê</text>
+    <text x="1810" y="1384" class="fn">＋ Theo dõi nhật ký, thông số và kết quả công việc</text>
+    <text x="1810" y="1422" class="fn">＋ Tổng hợp tiến độ và kết quả thực hiện tại tàu</text>
+    <text x="1810" y="1460" class="fn">＋ Báo cáo tình hình lên Hải đội trưởng</text>
+    <text x="1810" y="1498" class="fn">＋ Quy trình tham gia: QT01, QT02, QT03, QT04, QT05, QT06</text>
+  </g>
+
+  <!-- Luồng BP02 <-> BP01 -->
+  <path d="M820 590H900V250H980" class="arrow"/>
+  <text x="900" y="398" class="flow" transform="rotate(-90 900 398)">Kế hoạch kỹ thuật chờ phê duyệt</text>
+  <path d="M980 340H930V690H820" class="arrow"/>
+  <text x="947" y="514" class="flow" transform="rotate(90 947 514)">Kết quả phê duyệt / lý do từ chối</text>
+
+  <!-- Luồng BP01 <-> BP03 -->
+  <path d="M1620 250H1700V590H1780" class="arrow"/>
+  <text x="1682" y="420" class="flow" transform="rotate(90 1682 420)">Chỉ đạo, kế hoạch và yêu cầu theo dõi</text>
+  <path d="M1780 690H1740V340H1620" class="arrow"/>
+  <text x="1757" y="514" class="flow" transform="rotate(-90 1757 514)">Báo cáo tổng hợp tình hình Hải đội</text>
+
+  <!-- Luồng BP02 <-> BP03 -->
+  <path d="M820 760H1780" class="arrow"/>
+  <text x="1300" y="742" class="flow">Kế hoạch đã ban hành, dữ liệu cơ cấu và trang bị theo phạm vi Hải đội</text>
+  <path d="M1780 835H820" class="arrow-soft"/>
+  <text x="1300" y="862" class="flow">Số liệu tổng hợp, phản hồi và yêu cầu cập nhật dữ liệu</text>
+
+  <!-- Luồng BP03 <-> BP04 -->
+  <path d="M2200 925V1120" class="arrow"/>
+  <text x="2181" y="1022" class="flow" transform="rotate(90 2181 1022)">Chỉ đạo thực hiện</text>
+  <path d="M2320 1120V925" class="arrow-soft"/>
+  <text x="2338" y="1022" class="flow" transform="rotate(-90 2338 1022)">Tiến độ, kết quả</text>
+
+  <!-- Luồng BP04 <-> BP05 -->
+  <path d="M1780 1270H1650" class="arrow"/>
+  <text x="1715" y="1252" class="flow">Giao nhiệm vụ</text>
+  <path d="M1650 1410H1780" class="arrow-soft"/>
+  <text x="1715" y="1438" class="flow">Báo cáo ngành</text>
+
+  <!-- Luồng BP05 <-> BP06 -->
+  <path d="M950 1270H820" class="arrow"/>
+  <text x="885" y="1252" class="flow">Phân công</text>
+  <path d="M820 1410H950" class="arrow-soft"/>
+  <text x="885" y="1438" class="flow">Kết quả thực hiện</text>
+
+  <!-- Luồng BP02 <-> BP06 -->
+  <path d="M360 925V1160" class="arrow"/>
+  <text x="341" y="1042" class="flow" transform="rotate(90 341 1042)">Tài khoản, nhiệm vụ</text>
+  <path d="M520 1160V925" class="arrow-soft"/>
+  <text x="539" y="1042" class="flow" transform="rotate(-90 539 1042)">Dữ liệu thực hiện</text>
+
+  <!-- Luồng BP02 <-> BP05 -->
+  <path d="M700 925V1010H1120V1120" class="arrow"/>
+  <text x="910" y="992" class="flow">Danh mục trang bị, khối máy và thông số kỹ thuật</text>
+  <path d="M1450 1120V970H780V925" class="arrow-soft"/>
+  <text x="1210" y="955" class="flow">Hồ sơ cập nhật, kết quả BQĐP–KSĐK và đề nghị sửa chữa</text>
+
+  <text x="1300" y="1720" class="caption">Hình 1.4. Mô hình tiến trình nghiệp vụ của hệ thống</text>
+</svg>

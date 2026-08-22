@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import axios from "axios";
 import Sidebar from "../components/Sidebar";
 import ThongBaoBell from "../components/ThongBaoBell";
+import RoleDashboard from "../components/RoleDashboard";
 import NguoiDung from "./NguoiDung";
 import QuanLyHaiDoiTau from "./QuanLyHaiDoiTau";
 import KeHoach from "./KeHoach";
@@ -12,6 +13,8 @@ import BaoDuongSuaChua from "./BaoDuongSuaChua";
 import BaoCaoThongKe from "./BaoCaoThongKe";
 import "./Dashboard.css";
 
+const LichSuThongBao = lazy(() => import("./LichSuThongBao"));
+
 function Dashboard({ user, setUser }) {
   const [page, setPage] = useState("dashboard");
   const [focusPlanId, setFocusPlanId] = useState(null);
@@ -19,8 +22,13 @@ function Dashboard({ user, setUser }) {
   const [focusBaoQuanPlanId, setFocusBaoQuanPlanId] = useState(null);
   const [focusBaoQuanTarget, setFocusBaoQuanTarget] = useState(null);
   const [focusRepairRequestId, setFocusRepairRequestId] = useState(null);
+  const [focusInventorySessionId, setFocusInventorySessionId] = useState(null);
+  const [focusTechnologyTarget, setFocusTechnologyTarget] = useState(null);
+  const [focusNotificationId, setFocusNotificationId] = useState(null);
+  const [notificationRefreshKey, setNotificationRefreshKey] = useState(0);
   const [selectedTrangBi, setSelectedTrangBi] = useState(null);
   const [equipmentPage, setEquipmentPage] = useState("khoimay");
+  const [pendingRepairRegistration, setPendingRepairRegistration] = useState(null);
   const normalizeRole = (value) =>
     String(value || "")
       .toLowerCase()
@@ -33,18 +41,29 @@ function Dashboard({ user, setUser }) {
   const isAdmin = ["Admin", "Quản trị viên"].includes(user?.ten_vai_tro);
 
   const openPage = (nextPage) => {
+    setPendingRepairRegistration(null);
     setSelectedTrangBi(null);
     setEquipmentPage("khoimay");
+    setFocusNotificationId(null);
     setPage(nextPage);
   };
 
   const openTrangBiDetail = (item) => {
+    setPendingRepairRegistration(null);
     setSelectedTrangBi(item);
     setEquipmentPage(isThuyenTruong ? "momay" : "khoimay");
     setPage("trangbi");
   };
 
+  const openTrangBiTechnology = (item) => {
+    setSelectedTrangBi(null);
+    setEquipmentPage("khoimay");
+    setFocusTechnologyTarget({ type: "equipment", id: item.trang_bi_id });
+    setPage("phieucongnghebaotri");
+  };
+
   const backToTrangBiList = () => {
+    setPendingRepairRegistration(null);
     setSelectedTrangBi(null);
     setEquipmentPage("khoimay");
     setPage("trangbi");
@@ -61,7 +80,10 @@ function Dashboard({ user, setUser }) {
   const openKeHoachBaoQuanFromNotification = (planId, options = {}) => {
     setSelectedTrangBi(null);
     setEquipmentPage("khoimay");
-    if (options.type === "tong_hop") {
+    if (options.type === "technical_source") {
+      setFocusBaoQuanPlanId(null);
+      setFocusBaoQuanTarget({ id: planId, type: "technical_source" });
+    } else if (options.type === "tong_hop") {
       setFocusBaoQuanPlanId(null);
       setFocusBaoQuanTarget({ id: planId, type: "tong_hop" });
     } else {
@@ -110,10 +132,120 @@ function Dashboard({ user, setUser }) {
   };
 
   const openDeNghiSuaChuaFromNotification = (requestId) => {
+    setPendingRepairRegistration(null);
     setSelectedTrangBi(null);
     setEquipmentPage("khoimay");
     setFocusRepairRequestId(requestId);
     setPage("dennghisuachua");
+  };
+
+  const openRepairResultRegistration = async (request) => {
+    const firstDetail = request?.details?.find((item) => item.trang_bi_id);
+    if (!firstDetail) {
+      alert("Đề nghị chưa có trang bị để đăng ký kết quả sửa chữa.");
+      return;
+    }
+
+    try {
+      const response = await axios.get("http://localhost:3000/api/trangbi", {
+        params: {
+          user_id: user.user_id,
+          ten_vai_tro: user.ten_vai_tro,
+          nganh_id: user.nganh_id,
+          tau_id: user.tau_id,
+          hai_doi_id: user.hai_doi_id
+        }
+      });
+      const equipment = (Array.isArray(response.data) ? response.data : [])
+        .find((item) => Number(item.trang_bi_id) === Number(firstDetail.trang_bi_id));
+
+      if (!equipment) {
+        throw new Error("Không tìm thấy trang bị thuộc đề nghị sửa chữa");
+      }
+
+      setPendingRepairRegistration({ request });
+      setSelectedTrangBi(equipment);
+      setEquipmentPage("ketquasuachua");
+      setPage("trangbi");
+    } catch (err) {
+      alert(err.response?.data?.error || err.message || "Không thể mở trang đăng ký kết quả sửa chữa.");
+    }
+  };
+
+  const cancelRepairResultRegistration = () => {
+    const requestId = pendingRepairRegistration?.request?.request_id;
+    setPendingRepairRegistration(null);
+    setSelectedTrangBi(null);
+    setEquipmentPage("khoimay");
+    setFocusRepairRequestId(requestId || null);
+    setPage("dennghisuachua");
+  };
+
+  const openInventoryFromNotification = (sessionId) => {
+    setSelectedTrangBi(null);
+    setEquipmentPage("khoimay");
+    setFocusInventorySessionId(sessionId);
+    setPage("baocao");
+  };
+
+  const openTechnologyFromNotification = (target) => {
+    setSelectedTrangBi(null);
+    setEquipmentPage("khoimay");
+    setFocusTechnologyTarget(target);
+    setPage("phieucongnghebaotri");
+  };
+
+  const openNotificationHistory = (notificationId = null) => {
+    setSelectedTrangBi(null);
+    setEquipmentPage("khoimay");
+    setFocusNotificationId(notificationId || null);
+    setPage("thongbao");
+  };
+
+  const openRelatedFromNotification = (item) => {
+    if (item.doi_tuong_loai === "KeHoachKyThuat" && item.doi_tuong_id) {
+      openKeHoachFromNotification(item.doi_tuong_id, {
+        action: item.loai_thong_bao === "KE_HOACH_TU_CHOI" ? "edit" : null
+      });
+      return;
+    }
+    if (item.doi_tuong_loai === "KeHoachBaoQuan" && item.doi_tuong_id) {
+      openKeHoachBaoQuanFromNotification(item.doi_tuong_id);
+      return;
+    }
+    if (item.doi_tuong_loai === "KeHoachBaoQuanCanLap" && item.doi_tuong_id) {
+      openKeHoachBaoQuanFromNotification(item.doi_tuong_id, {
+        type: "technical_source"
+      });
+      return;
+    }
+    if (item.doi_tuong_loai === "KeHoachBaoQuanTongHop" && item.doi_tuong_id) {
+      openKeHoachBaoQuanFromNotification(item.doi_tuong_id, { type: "tong_hop" });
+      return;
+    }
+    if (item.doi_tuong_loai === "NhatKyMoMay" && item.doi_tuong_id) {
+      openNhatKyMoMayFromNotification(item.doi_tuong_id);
+      return;
+    }
+    if (item.doi_tuong_loai === "DeNghiSuaChua" && item.doi_tuong_id) {
+      openDeNghiSuaChuaFromNotification(item.doi_tuong_id);
+      return;
+    }
+    if (item.doi_tuong_loai === "NhacHanKeHoachKyThuat") {
+      openKeHoachFromNotification();
+      return;
+    }
+    if (item.doi_tuong_loai === "DotKiemKe" && item.doi_tuong_id) {
+      openInventoryFromNotification(item.doi_tuong_id);
+      return;
+    }
+    if (item.doi_tuong_loai === "PhieuCongNgheThem" && item.doi_tuong_id) {
+      openTechnologyFromNotification({ type: "add", id: item.doi_tuong_id });
+      return;
+    }
+    if (item.doi_tuong_loai === "PhieuCongNgheSua" && item.doi_tuong_id) {
+      openTechnologyFromNotification({ type: "edit", id: item.doi_tuong_id });
+    }
   };
 
   return (
@@ -132,6 +264,13 @@ function Dashboard({ user, setUser }) {
             onOpenKeHoachBaoQuan={openKeHoachBaoQuanFromNotification}
             onOpenNhatKyMoMay={openNhatKyMoMayFromNotification}
             onOpenDeNghiSuaChua={openDeNghiSuaChuaFromNotification}
+            onOpenKiemKe={openInventoryFromNotification}
+            onOpenPhieuCongNghe={openTechnologyFromNotification}
+            onOpenHistory={openNotificationHistory}
+            refreshKey={notificationRefreshKey}
+            onNotificationStateChange={() =>
+              setNotificationRefreshKey((current) => current + 1)
+            }
           />
 
           <div className="avatar">👤</div>
@@ -159,27 +298,7 @@ function Dashboard({ user, setUser }) {
 
         <div className="content">
           {page === "dashboard" && (
-            <div className="dashboard-cards">
-              <div className="stat-card">
-                <h3>👥 Người dùng</h3>
-                <p>Quản lý tài khoản và phân quyền người dùng.</p>
-              </div>
-
-              <div className="stat-card">
-                <h3>🚢 Tàu</h3>
-                <p>Quản lý danh sách tàu thuộc Lữ đoàn 175.</p>
-              </div>
-
-              <div className="stat-card">
-                <h3>⚙️ Trang bị</h3>
-                <p>Quản lý trang bị kỹ thuật trên tàu hải quân.</p>
-              </div>
-
-              <div className="stat-card">
-                <h3>📊 Báo cáo</h3>
-                <p>Thống kê, tổng hợp tình trạng trang bị kỹ thuật.</p>
-              </div>
-            </div>
+            <RoleDashboard user={user} onOpenPage={openPage} />
           )}
 
           {page === "nguoidung" && isAdmin && <NguoiDung user={user} />}
@@ -191,7 +310,11 @@ function Dashboard({ user, setUser }) {
               selectedTrangBi={selectedTrangBi}
               equipmentPage={equipmentPage}
               onSelectTrangBi={openTrangBiDetail}
+              onOpenPhieuCongNghe={openTrangBiTechnology}
               onBackToList={backToTrangBiList}
+              pendingRepairRegistration={pendingRepairRegistration}
+              onCancelRepairRegistration={cancelRepairResultRegistration}
+              onRepairRegistrationCompleted={() => setPendingRepairRegistration(null)}
             />
           )}
           {page === "kehoach" && (
@@ -216,15 +339,41 @@ function Dashboard({ user, setUser }) {
               }}
             />
           )}
-          {page === "phieucongnghebaotri" && <PhieuCongNgheBaoQuan user={user} />}
+          {page === "phieucongnghebaotri" && (
+            <PhieuCongNgheBaoQuan
+              user={user}
+              focusTarget={focusTechnologyTarget}
+              onFocusHandled={() => setFocusTechnologyTarget(null)}
+            />
+          )}
           {page === "dennghisuachua" && (
             <BaoDuongSuaChua
               user={user}
               focusRequestId={focusRepairRequestId}
               onFocusHandled={() => setFocusRepairRequestId(null)}
+              onOpenRepairResult={openRepairResultRegistration}
             />
           )}
-          {page === "baocao" && <BaoCaoThongKe user={user} />}
+          {page === "baocao" && (
+            <BaoCaoThongKe
+              user={user}
+              focusInventorySessionId={focusInventorySessionId}
+              onInventoryFocusHandled={() => setFocusInventorySessionId(null)}
+            />
+          )}
+          {page === "thongbao" && (
+            <Suspense fallback={<div>Đang mở lịch sử thông báo...</div>}>
+              <LichSuThongBao
+                user={user}
+                focusNotificationId={focusNotificationId}
+                onFocusHandled={() => setFocusNotificationId(null)}
+                onOpenRelated={openRelatedFromNotification}
+                onNotificationStateChange={() =>
+                  setNotificationRefreshKey((current) => current + 1)
+                }
+              />
+            </Suspense>
+          )}
         </div>
       </div>
     </div>

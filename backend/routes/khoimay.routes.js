@@ -4,6 +4,25 @@ const router = express.Router();
 const { connectDB, sql } = require("../config/db");
 const { getRequestUserId, getTrangBiAccess } = require("./trangbi-access");
 
+function parseOptionalPositiveInteger(value) {
+    const normalized = String(value ?? "").trim();
+
+    if (!normalized) {
+        return { valid: true, value: null };
+    }
+
+    if (!/^\d+$/.test(normalized)) {
+        return { valid: false, value: null };
+    }
+
+    const parsed = Number(normalized);
+    const valid = Number.isSafeInteger(parsed)
+        && parsed > 0
+        && parsed <= 2147483647;
+
+    return { valid, value: valid ? parsed : null };
+}
+
 async function ensureKhoiMayTable(pool) {
     await pool.request().query(`
         IF OBJECT_ID('KhoiMay', 'U') IS NULL
@@ -107,6 +126,22 @@ router.post("/", async (req, res) => {
             });
         }
 
+        const quantity = parseOptionalPositiveInteger(so_luong);
+        if (!quantity.valid) {
+            return res.status(400).json({
+                success: false,
+                error: "Số lượng phải là số nguyên lớn hơn 0."
+            });
+        }
+
+        const productionYear = parseOptionalPositiveInteger(nam_san_xuat);
+        if (!productionYear.valid) {
+            return res.status(400).json({
+                success: false,
+                error: "Năm sản xuất phải là số nguyên lớn hơn 0."
+            });
+        }
+
         const pool = await connectDB();
         await ensureKhoiMayTable(pool);
 
@@ -117,9 +152,9 @@ router.post("/", async (req, res) => {
             .input("ten_khoi", sql.NVarChar, ten_khoi)
             .input("ma_so", sql.NVarChar, ma_so || "")
             .input("don_vi_tinh", sql.NVarChar, don_vi_tinh || "")
-            .input("so_luong", sql.Int, so_luong || null)
+            .input("so_luong", sql.Int, quantity.value)
             .input("so_may", sql.NVarChar, so_may || "")
-            .input("nam_san_xuat", sql.Int, nam_san_xuat || null)
+            .input("nam_san_xuat", sql.Int, productionYear.value)
             .input("ghi_chu", sql.NVarChar, ghi_chu || "")
             .query(`
                 INSERT INTO KhoiMay
@@ -178,6 +213,22 @@ router.put("/:id", async (req, res) => {
             });
         }
 
+        const quantity = parseOptionalPositiveInteger(so_luong);
+        if (!quantity.valid) {
+            return res.status(400).json({
+                success: false,
+                error: "Số lượng phải là số nguyên lớn hơn 0."
+            });
+        }
+
+        const productionYear = parseOptionalPositiveInteger(nam_san_xuat);
+        if (!productionYear.valid) {
+            return res.status(400).json({
+                success: false,
+                error: "Năm sản xuất phải là số nguyên lớn hơn 0."
+            });
+        }
+
         const pool = await connectDB();
         await ensureKhoiMayTable(pool);
 
@@ -196,9 +247,9 @@ router.put("/:id", async (req, res) => {
             .input("ten_khoi", sql.NVarChar, ten_khoi)
             .input("ma_so", sql.NVarChar, ma_so || "")
             .input("don_vi_tinh", sql.NVarChar, don_vi_tinh || "")
-            .input("so_luong", sql.Int, so_luong || null)
+            .input("so_luong", sql.Int, quantity.value)
             .input("so_may", sql.NVarChar, so_may || "")
-            .input("nam_san_xuat", sql.Int, nam_san_xuat || null)
+            .input("nam_san_xuat", sql.Int, productionYear.value)
             .input("ghi_chu", sql.NVarChar, ghi_chu || "")
             .query(`
                 UPDATE KhoiMay

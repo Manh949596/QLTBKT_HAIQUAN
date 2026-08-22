@@ -76,6 +76,8 @@
 
 .service-result-card {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 14px;
   background: #fff;
   border: 1px solid #dbe4ee;
@@ -88,6 +90,53 @@
   width: 100%;
   min-width: 1640px;
   border-collapse: collapse;
+}
+
+/* Chỉ bảng tổng hợp ở chế độ xem được thu vừa theo khung nội dung. */
+.service-result-card--readonly {
+  overflow-x: hidden;
+}
+
+.service-result-table--readonly {
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.service-result-table.service-result-table--readonly th,
+.service-result-table.service-result-table--readonly td {
+  padding: 8px 5px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.service-result-table.service-result-table--readonly th {
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.service-result-table.service-result-table--readonly td {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.service-result-table--readonly th:nth-child(1) { width: 4%; }
+.service-result-table--readonly th:nth-child(2) { width: 8%; }
+.service-result-table--readonly th:nth-child(3) { width: 21%; }
+.service-result-table--readonly th:nth-child(4) { width: 7%; }
+.service-result-table--readonly th:nth-child(5) { width: 8%; }
+.service-result-table--readonly th:nth-child(6) { width: 9%; }
+.service-result-table--readonly th:nth-child(7) { width: 8%; }
+.service-result-table--readonly th:nth-child(8) { width: 9%; }
+.service-result-table--readonly th:nth-child(9) { width: 9%; }
+.service-result-table--readonly th:nth-child(10) { width: 10%; }
+.service-result-table--readonly th:nth-child(11) { width: 7%; }
+
+.service-result-table.service-result-table--readonly .service-estimate-cell,
+.service-result-table.service-result-table--readonly .service-readonly-value,
+.service-result-table.service-result-table--readonly .service-readonly-note {
+  min-width: 0;
+  white-space: normal;
 }
 
 .service-result-table th {

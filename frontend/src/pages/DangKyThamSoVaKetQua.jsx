@@ -1,7 +1,9 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
+import { useCallback } from "react";
 
 const API_URL = "http://localhost:3000/api";
+const RECENT_MEASUREMENT_DATE_LIMIT = 4;
 
 const emptyForm = {
   ten_tham_so: "",
@@ -24,8 +26,15 @@ function formatDateInput(value) {
 function formatDateVN(value) {
   const dateValue = formatDateInput(value);
   if (!dateValue) return "";
-  const [year, month, day] = dateValue.split("-");
+  const [, month, day] = dateValue.split("-");
   return `${day}/${month}`;
+}
+
+function formatHistoryDateVN(value) {
+  const dateValue = formatDateInput(value);
+  if (!dateValue) return "";
+  const [year, month, day] = dateValue.split("-");
+  return `${day}/${month}/${year}`;
 }
 
 function buildMeasurementMap(items) {
@@ -47,30 +56,53 @@ function DangKyThamSoVaKetQua({ user, trangBi }) {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [measurementDrafts, setMeasurementDrafts] = useState({});
+  const [showMeasurementHistory, setShowMeasurementHistory] = useState(false);
+  const [historyFromDate, setHistoryFromDate] = useState("");
+  const [historyToDate, setHistoryToDate] = useState("");
   const [loading, setLoading] = useState(false);
-  const loginDate = user?.ngay_dang_nhap || getLocalDate();
+  const loginDate = formatDateInput(user?.ngay_dang_nhap) || getLocalDate();
 
   const measurementMap = useMemo(
     () => buildMeasurementMap(ketQuaDo),
     [ketQuaDo]
   );
 
-  const measurementDates = useMemo(
+  const recordedMeasurementDates = useMemo(
     () => Array.from(
-      new Set([
-        loginDate,
-        ...ketQuaDo.map((item) => formatDateInput(item.ngay_do)).filter(Boolean)
-      ])
+      new Set(
+        ketQuaDo
+          .map((item) => formatDateInput(item.ngay_do))
+          .filter(Boolean)
+      )
     ).sort((a, b) => a.localeCompare(b)),
-    [ketQuaDo, loginDate]
+    [ketQuaDo]
   );
 
-  useEffect(() => {
-    if (!user?.user_id || !trangBi?.trang_bi_id) return;
-    loadData();
-  }, [user, trangBi]);
+  const recentMeasurementDates = useMemo(
+    () => [
+      ...recordedMeasurementDates
+        .filter((dateValue) => dateValue < loginDate)
+        .slice(-(RECENT_MEASUREMENT_DATE_LIMIT - 1)),
+      loginDate
+    ],
+    [loginDate, recordedMeasurementDates]
+  );
 
-  const loadData = async () => {
+  const historyMeasurementDates = useMemo(
+    () => recordedMeasurementDates.filter((dateValue) =>
+      (!historyFromDate || dateValue >= historyFromDate)
+      && (!historyToDate || dateValue <= historyToDate)
+    ),
+    [historyFromDate, historyToDate, recordedMeasurementDates]
+  );
+
+  const displayedMeasurementDates = showMeasurementHistory
+    ? historyMeasurementDates
+    : recentMeasurementDates;
+
+  const loadData = useCallback(async () => {
+    if (!user?.user_id || !trangBi?.trang_bi_id) return;
+
     setLoading(true);
 
     try {
@@ -96,7 +128,15 @@ function DangKyThamSoVaKetQua({ user, trangBi }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [loginDate, trangBi, user]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadData();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [loadData]);
 
   const handleChange = (e) => {
     setForm({
@@ -202,10 +242,6 @@ function DangKyThamSoVaKetQua({ user, trangBi }) {
       </div>
 
       <section className="technical-section">
-        <div className="technical-section-title">
-          <h4>{"B. ĐĂNG KÝ THAM SỐ KỸ - CHIẾN THUẬT CỦA MÁY"}</h4>
-        </div>
-
         <form className="technical-form" onSubmit={submitThongSo}>
           <div className="form-group">
             <label>{"Tên tham số"}</label>
@@ -254,6 +290,66 @@ function DangKyThamSoVaKetQua({ user, trangBi }) {
           </div>
         </form>
 
+        <div className="measurement-history-toolbar">
+          <div className="measurement-history-summary">
+            <strong>
+              {showMeasurementHistory
+                ? "Lịch sử ngày đăng ký"
+                : "4 ngày đăng ký gần nhất"}
+            </strong>
+            <span>
+              {showMeasurementHistory
+                ? `${historyMeasurementDates.length}/${recordedMeasurementDates.length} ngày đã lưu`
+                : "Gồm ngày đăng nhập và tối đa 3 ngày đã lưu trước đó"}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className="measurement-history-toggle"
+            aria-pressed={showMeasurementHistory}
+            onClick={() => setShowMeasurementHistory((current) => !current)}
+          >
+            {showMeasurementHistory ? "Quay lại 4 ngày gần nhất" : "Xem lịch sử"}
+          </button>
+        </div>
+
+        {showMeasurementHistory && (
+          <div className="measurement-history-filters">
+            <label>
+              <span>Từ ngày</span>
+              <input
+                type="date"
+                value={historyFromDate}
+                max={historyToDate || undefined}
+                onChange={(event) => setHistoryFromDate(event.target.value)}
+              />
+            </label>
+
+            <label>
+              <span>Đến ngày</span>
+              <input
+                type="date"
+                value={historyToDate}
+                min={historyFromDate || undefined}
+                onChange={(event) => setHistoryToDate(event.target.value)}
+              />
+            </label>
+
+            <button
+              type="button"
+              className="measurement-history-clear"
+              disabled={!historyFromDate && !historyToDate}
+              onClick={() => {
+                setHistoryFromDate("");
+                setHistoryToDate("");
+              }}
+            >
+              Xóa lọc
+            </button>
+          </div>
+        )}
+
         <div className="technical-table">
           <table className="measurement-matrix-table">
             <thead>
@@ -262,8 +358,13 @@ function DangKyThamSoVaKetQua({ user, trangBi }) {
                 <th>{"THAM SỐ"}</th>
                 <th>{"Đơn vị đo"}</th>
                 <th>{"Giá trị theo tính năng"}</th>
-                {measurementDates.map((dateValue) => (
-                  <th key={dateValue}>{"Ngày"} {formatDateVN(dateValue)}</th>
+                {displayedMeasurementDates.map((dateValue) => (
+                  <th key={dateValue}>
+                    {"Ngày"}{" "}
+                    {showMeasurementHistory
+                      ? formatHistoryDateVN(dateValue)
+                      : formatDateVN(dateValue)}
+                  </th>
                 ))}
                 <th>{"Thao tác"}</th>
               </tr>
@@ -277,7 +378,7 @@ function DangKyThamSoVaKetQua({ user, trangBi }) {
                     <td>{item.ten_tham_so}</td>
                     <td>{item.don_vi_do || "-"}</td>
                     <td>{item.gia_tri_theo_tinh_nang || "-"}</td>
-                    {measurementDates.map((dateValue) => {
+                    {displayedMeasurementDates.map((dateValue) => {
                       const measurement = measurementMap[`${item.thong_so_id}_${dateValue}`];
                       const isLoginDate = dateValue === loginDate;
 
@@ -315,7 +416,7 @@ function DangKyThamSoVaKetQua({ user, trangBi }) {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5 + measurementDates.length} className="empty-row">
+                  <td colSpan={5 + displayedMeasurementDates.length} className="empty-row">
                     {"Chưa có thông số kỹ thuật"}
                   </td>
                 </tr>

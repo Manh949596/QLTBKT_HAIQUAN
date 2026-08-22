@@ -139,8 +139,9 @@ function Sidebar({
         className={`menu-item ${page === "baocao" ? "active" : ""}`}
         onClick={() => setPage("baocao")}
       >
-        Báo cáo thống kê
+        Kiểm kê trang bị
       </div>
+
     </div>
   );
 }

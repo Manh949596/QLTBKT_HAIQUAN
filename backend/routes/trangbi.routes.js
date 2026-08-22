@@ -4,6 +4,25 @@ const router = express.Router();
 const { connectDB, sql } = require("../config/db");
 const { isThuyenTruong } = require("./trangbi-access");
 
+function parseOptionalPositiveInteger(value) {
+    const normalized = String(value ?? "").trim();
+
+    if (!normalized) {
+        return { valid: true, value: null };
+    }
+
+    if (!/^\d+$/.test(normalized)) {
+        return { valid: false, value: null };
+    }
+
+    const parsed = Number(normalized);
+    const valid = Number.isSafeInteger(parsed)
+        && parsed > 0
+        && parsed <= 2147483647;
+
+    return { valid, value: valid ? parsed : null };
+}
+
 async function ensurePhanCongTable(pool) {
     await pool.request().query(`
         IF OBJECT_ID('PhanCongTrangBi', 'U') IS NULL
@@ -229,7 +248,12 @@ async function syncApprovedRepairEquipmentStatuses(pool) {
 
 router.get("/", async (req, res) => {
     try {
-        const { user_id, ten_vai_tro, nganh_id, tau_id } = req.query;
+        const { user_id, ten_vai_tro, nganh_id, tau_id, hai_doi_id } = req.query;
+        const normalizedRole = String(ten_vai_tro || "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/đ/g, "d");
         const pool = await connectDB();
         await ensureDeNghiSuaChuaTables(pool);
         await syncApprovedRepairEquipmentStatuses(pool);
@@ -253,6 +277,9 @@ router.get("/", async (req, res) => {
         } else if (tau_id && isThuyenTruong(ten_vai_tro)) {
             request.input("tau_id", sql.Int, tau_id);
             query += " WHERE tb.tau_id = @tau_id";
+        } else if (hai_doi_id && normalizedRole.includes("hai doi")) {
+            request.input("hai_doi_id", sql.Int, hai_doi_id);
+            query += " WHERE t.hai_doi_id = @hai_doi_id";
         }
 
         query += " ORDER BY tb.trang_bi_id DESC";
@@ -317,6 +344,14 @@ router.post("/", async (req, res) => {
             });
         }
 
+        const productionYear = parseOptionalPositiveInteger(nam_san_xuat);
+        if (!productionYear.valid) {
+            return res.status(400).json({
+                success: false,
+                error: "Năm sản xuất phải là số nguyên lớn hơn 0."
+            });
+        }
+
         const pool = await connectDB();
 
         await pool.request()
@@ -328,7 +363,7 @@ router.post("/", async (req, res) => {
             .input("loai_trang_bi", sql.NVarChar, loai_trang_bi || "")
             .input("vi_tri_lap_dat", sql.NVarChar, vi_tri_lap_dat || "")
             .input("nuoc_san_xuat", sql.NVarChar, nuoc_san_xuat || "")
-            .input("nam_san_xuat", sql.Int, nam_san_xuat || null)
+            .input("nam_san_xuat", sql.Int, productionYear.value)
             .input("tinh_trang", sql.NVarChar, tinh_trang || "")
             .input("ghi_chu", sql.NVarChar, ghi_chu || "")
             .query(`
@@ -399,6 +434,14 @@ router.put("/:id", async (req, res) => {
             });
         }
 
+        const productionYear = parseOptionalPositiveInteger(nam_san_xuat);
+        if (!productionYear.valid) {
+            return res.status(400).json({
+                success: false,
+                error: "Năm sản xuất phải là số nguyên lớn hơn 0."
+            });
+        }
+
         const pool = await connectDB();
 
         const result = await pool.request()
@@ -411,7 +454,7 @@ router.put("/:id", async (req, res) => {
             .input("loai_trang_bi", sql.NVarChar, loai_trang_bi || "")
             .input("vi_tri_lap_dat", sql.NVarChar, vi_tri_lap_dat || "")
             .input("nuoc_san_xuat", sql.NVarChar, nuoc_san_xuat || "")
-            .input("nam_san_xuat", sql.Int, nam_san_xuat || null)
+            .input("nam_san_xuat", sql.Int, productionYear.value)
             .input("tinh_trang", sql.NVarChar, tinh_trang || "")
             .input("ghi_chu", sql.NVarChar, ghi_chu || "")
             .query(`

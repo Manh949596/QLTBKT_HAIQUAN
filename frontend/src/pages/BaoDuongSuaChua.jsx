@@ -32,6 +32,8 @@ const getStatusClass = (status) => {
     case "Đã gửi Thuyền trưởng":
     case "Thuyền trưởng đã duyệt":
       return "repair-status sent-captain";
+    case "Đã gửi Admin":
+      return "repair-status sent-admin";
     case "Đã gửi Hải đội":
       return "repair-status sent-haidoi";
     case "Đã phê duyệt":
@@ -237,7 +239,12 @@ const isTemplatePrefilledResult = (item) => {
   return !hasActualInput && resultMatchesTckt && noteLooksImported;
 };
 
-function BaoDuongSuaChua({ user, focusRequestId, onFocusHandled }) {
+const getActualOrEstimatedValue = (actualValue, estimatedValue) =>
+  String(actualValue ?? "").trim() !== ""
+    ? actualValue
+    : estimatedValue ?? "";
+
+function BaoDuongSuaChua({ user, focusRequestId, onFocusHandled, onOpenRepairResult }) {
   const [activeTab, setActiveTab] = useState(focusRequestId ? "repair" : "results");
   const [plans, setPlans] = useState([]);
   const [selectedPlan, setSelectedPlan] = useState(null);
@@ -256,9 +263,10 @@ function BaoDuongSuaChua({ user, focusRequestId, onFocusHandled }) {
   const canInputResults = role.includes("truong nganh") || isTechnicalStaff;
 
   useEffect(() => {
-    if (focusRequestId) {
-      setActiveTab("repair");
-    }
+    if (!focusRequestId) return undefined;
+
+    const timer = window.setTimeout(() => setActiveTab("repair"), 0);
+    return () => window.clearTimeout(timer);
   }, [focusRequestId]);
 
   const loadPlans = useCallback(async () => {
@@ -438,8 +446,14 @@ function BaoDuongSuaChua({ user, focusRequestId, onFocusHandled }) {
             return [
               item.detail_id,
               {
-                thuc_te_so_nguoi: item.thuc_te_so_nguoi ?? "",
-                thuc_te_thoi_gian: item.thuc_te_thoi_gian || "",
+                thuc_te_so_nguoi: getActualOrEstimatedValue(
+                  item.thuc_te_so_nguoi,
+                  canInputResults ? item.du_tinh_so_nguoi : ""
+                ),
+                thuc_te_thoi_gian: getActualOrEstimatedValue(
+                  item.thuc_te_thoi_gian,
+                  canInputResults ? item.du_tinh_thoi_gian : ""
+                ),
                 ket_qua: templatePrefilled ? "" : item.ket_qua || "",
                 ghi_chu: templatePrefilled ? "" : item.ghi_chu || ""
               }
@@ -556,6 +570,7 @@ function BaoDuongSuaChua({ user, focusRequestId, onFocusHandled }) {
           user={user}
           focusRequestId={focusRequestId}
           onFocusHandled={onFocusHandled}
+          onOpenRepairResult={onOpenRepairResult}
         />
       </div>
     );
@@ -733,8 +748,12 @@ function BaoDuongSuaChua({ user, focusRequestId, onFocusHandled }) {
           </div>
         </div>
 
-        <div className="service-result-card">
-          <table className="service-result-table">
+        <div
+          className={`service-result-card${readOnlyResults ? " service-result-card--readonly" : ""}`}
+        >
+          <table
+            className={`service-result-table${readOnlyResults ? " service-result-table--readonly" : ""}`}
+          >
             <thead>
               <tr>
                 <th>TT</th>
@@ -786,7 +805,9 @@ function BaoDuongSuaChua({ user, focusRequestId, onFocusHandled }) {
           <p>
             {isCaptain
               ? "Chọn đợt kế hoạch BQĐP - KSĐK để xem tổng hợp kết quả các ngành."
-              : "Chọn kế hoạch BQĐP - KSĐK để nhập kết quả thực hiện."}
+              : canInputResults
+                ? "Chọn kế hoạch BQĐP - KSĐK để nhập kết quả thực hiện."
+                : "Chọn kế hoạch BQĐP - KSĐK để xem kết quả thực hiện."}
           </p>
         </div>
 
@@ -836,7 +857,11 @@ function BaoDuongSuaChua({ user, focusRequestId, onFocusHandled }) {
                   </td>
                   <td className="repair-actions">
                     <button className="repair-detail-action" onClick={() => loadPlanDetails(plan)}>
-                      {isCaptain ? "Xem tổng hợp" : "Nhập kết quả"}
+                      {isCaptain
+                        ? "Xem tổng hợp"
+                        : canInputResults
+                          ? "Nhập kết quả"
+                          : "Xem kết quả"}
                     </button>
                   </td>
                 </tr>

@@ -125,11 +125,6 @@ function Nganh({ selectedTau = null, onBack }) {
             🔧 Quản lý Ngành
             {selectedTau ? ` - ${selectedTau.ten_tau}` : ""}
           </h2>
-          <p>
-            {selectedTau
-              ? `Quản lý danh sách ngành kỹ thuật của tàu ${selectedTau.ten_tau} - ${selectedTau.ky_hieu_tau}.`
-              : "Quản lý danh sách ngành kỹ thuật theo từng tàu."}
-          </p>
         </div>
 
         <div className="header-actions">

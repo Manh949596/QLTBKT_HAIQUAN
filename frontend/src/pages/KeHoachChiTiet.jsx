@@ -1,35 +1,48 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import "./KeHoachChiTiet.css";
 
+const EMPTY_FORM = {
+  noi_dung_cong_viec: "",
+  thanh_phan_tham_gia: "",
+  nguoi_phu_trach_id: "",
+  so_gio: "",
+  thu_2: "",
+  thu_3: "",
+  thu_4: "",
+  thu_5: "",
+  thu_6: "",
+  thu_7: "",
+  dia_diem: "",
+  bien_phap_tien_hanh: "",
+  ghi_chu: ""
+};
+
 function KeHoachChiTiet({ plan, user, onBack }) {
   const [congViec, setCongViec] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const formBoxRef = useRef(null);
   const canEditCongViec =
     (user?.ten_vai_tro === "Quản trị viên" ||
       user?.ten_vai_tro === "Admin") &&
-    plan?.trang_thai !== "Đã ban hành";
+    ["Soạn thảo", "Từ chối"].includes(plan?.trang_thai);
 
-  const [form, setForm] = useState({
-    noi_dung_cong_viec: "",
-    thanh_phan_tham_gia: "",
-    nguoi_phu_trach_id: "",
-    so_gio: "",
-    thu_2: "",
-    thu_3: "",
-    thu_4: "",
-    thu_5: "",
-    thu_6: "",
-    thu_7: "",
-    dia_diem: "",
-    bien_phap_tien_hanh: "",
-    ghi_chu: ""
-  });
+  const [form, setForm] = useState({ ...EMPTY_FORM });
 
   useEffect(() => {
-    if (plan?.plan_id) {
-      loadCongViec();
-    }
-  }, [plan]);
+    if (!plan?.plan_id) return undefined;
+
+    let cancelled = false;
+    axios
+      .get(`http://localhost:3000/api/kehoach/${plan.plan_id}/congviec`)
+      .then((res) => {
+        if (!cancelled) setCongViec(res.data);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [plan?.plan_id]);
 
   const loadCongViec = async () => {
     const res = await axios.get(
@@ -46,35 +59,74 @@ function KeHoachChiTiet({ plan, user, onBack }) {
   };
 
   const resetForm = () => {
+    setEditingId(null);
+    setForm({ ...EMPTY_FORM });
+  };
+
+  const handleEdit = (item) => {
+    if (!canEditCongViec) return;
+
+    setEditingId(item.cong_viec_id);
     setForm({
-      noi_dung_cong_viec: "",
-      thanh_phan_tham_gia: "",
-      nguoi_phu_trach_id: "",
-      so_gio: "",
-      thu_2: "",
-      thu_3: "",
-      thu_4: "",
-      thu_5: "",
-      thu_6: "",
-      thu_7: "",
-      dia_diem: "",
-      bien_phap_tien_hanh: "",
-      ghi_chu: ""
+      noi_dung_cong_viec: item.noi_dung_cong_viec || "",
+      thanh_phan_tham_gia: item.thanh_phan_tham_gia || "",
+      nguoi_phu_trach_id: item.nguoi_phu_trach_id || "",
+      so_gio: item.so_gio || "",
+      thu_2: item.thu_2 || "",
+      thu_3: item.thu_3 || "",
+      thu_4: item.thu_4 || "",
+      thu_5: item.thu_5 || "",
+      thu_6: item.thu_6 || "",
+      thu_7: item.thu_7 || "",
+      dia_diem: item.dia_diem || "",
+      bien_phap_tien_hanh: item.bien_phap_tien_hanh || "",
+      ghi_chu: item.ghi_chu || ""
     });
+
+    requestAnimationFrame(() => {
+      formBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
+  const handleDelete = async (item) => {
+    if (!canEditCongViec) return;
+
+    if (!window.confirm(`Xóa công việc "${item.noi_dung_cong_viec}"?`)) {
+      return;
+    }
+
+    try {
+      await axios.delete(
+        `http://localhost:3000/api/kehoach/${plan.plan_id}/congviec/${item.cong_viec_id}`
+      );
+
+      if (editingId === item.cong_viec_id) resetForm();
+      await loadCongViec();
+      alert("Xóa công việc thành công");
+    } catch (err) {
+      alert("Lỗi: " + (err.response?.data?.error || err.message));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
-      await axios.post(
-        `http://localhost:3000/api/kehoach/${plan.plan_id}/congviec`,
-        form
-      );
+      if (editingId) {
+        await axios.put(
+          `http://localhost:3000/api/kehoach/${plan.plan_id}/congviec/${editingId}`,
+          form
+        );
+      } else {
+        await axios.post(
+          `http://localhost:3000/api/kehoach/${plan.plan_id}/congviec`,
+          form
+        );
+      }
 
-      alert("Thêm công việc thành công");
+      alert(editingId ? "Cập nhật công việc thành công" : "Thêm công việc thành công");
       resetForm();
-      loadCongViec();
+      await loadCongViec();
     } catch (err) {
       alert("Lỗi: " + (err.response?.data?.error || err.message));
     }
@@ -87,6 +139,7 @@ function KeHoachChiTiet({ plan, user, onBack }) {
           <h2>📋 Nội dung kế hoạch tuần</h2>
           <p>
             <b>{plan?.ten_ke_hoach}</b>
+            <span className="detail-plan-status">{plan?.trang_thai}</span>
           </p>
         </div>
 
@@ -96,8 +149,8 @@ function KeHoachChiTiet({ plan, user, onBack }) {
       </div>
 
       {canEditCongViec && (
-      <div className="form-box">
-        <h3>Thêm nội dung công việc</h3>
+      <div className="form-box" ref={formBoxRef}>
+        <h3>{editingId ? "Sửa nội dung công việc" : "Thêm nội dung công việc"}</h3>
 
         <form className="detail-form" onSubmit={handleSubmit}>
           <div className="form-group form-full">
@@ -203,11 +256,11 @@ function KeHoachChiTiet({ plan, user, onBack }) {
 
           <div className="form-actions">
             <button type="submit" className="save-btn">
-              Thêm công việc
+              {editingId ? "Lưu thay đổi" : "Thêm công việc"}
             </button>
 
             <button type="button" className="cancel-btn" onClick={resetForm}>
-              Xóa form
+              {editingId ? "Hủy sửa" : "Xóa form"}
             </button>
           </div>
         </form>
@@ -231,13 +284,17 @@ function KeHoachChiTiet({ plan, user, onBack }) {
               <th>Địa điểm</th>
               <th>Biện pháp tiến hành</th>
               <th>Ghi chú</th>
+              {canEditCongViec && <th>Thao tác</th>}
             </tr>
           </thead>
 
           <tbody>
             {congViec.length > 0 ? (
               congViec.map((item) => (
-                <tr key={item.cong_viec_id}>
+                <tr
+                  key={item.cong_viec_id}
+                  className={editingId === item.cong_viec_id ? "editing-row" : ""}
+                >
                   <td>{item.noi_dung_cong_viec}</td>
                   <td>{item.thanh_phan_tham_gia}</td>
                   <td>{item.nguoi_phu_trach || "-"}</td>
@@ -251,11 +308,29 @@ function KeHoachChiTiet({ plan, user, onBack }) {
                   <td>{item.dia_diem}</td>
                   <td>{item.bien_phap_tien_hanh}</td>
                   <td>{item.ghi_chu}</td>
+                  {canEditCongViec && (
+                    <td className="task-actions">
+                      <button
+                        type="button"
+                        className="task-edit-btn"
+                        onClick={() => handleEdit(item)}
+                      >
+                        Sửa
+                      </button>
+                      <button
+                        type="button"
+                        className="task-delete-btn"
+                        onClick={() => handleDelete(item)}
+                      >
+                        Xóa
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan="13" className="empty-row">
+                <td colSpan={canEditCongViec ? 14 : 13} className="empty-row">
                   Chưa có nội dung công việc trong kế hoạch
                 </td>
               </tr>

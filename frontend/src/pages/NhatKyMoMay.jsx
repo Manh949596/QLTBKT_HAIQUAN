@@ -210,10 +210,6 @@ function NhatKyMoMay({ user, trangBi, readOnly = false, onEquipmentChanged }) {
 
       {!readOnly && (
       <section className="technical-section machine-operation-section">
-        <div className="technical-section-title">
-          <h4>{"ĐĂNG KÝ MỞ MÁY"}</h4>
-        </div>
-
         <form className="machine-operation-form" onSubmit={submitForm}>
           <div className="form-group">
             <label>{"Ngày tháng năm"}</label>

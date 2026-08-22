@@ -3,6 +3,7 @@ BEGIN
     CREATE TABLE KeHoachBaoQuan
     (
         plan_id INT IDENTITY(1,1) PRIMARY KEY,
+        ke_hoach_ky_thuat_id INT NULL,
         nguoi_lap_id INT NOT NULL,
         tau_id INT NOT NULL,
         nganh_id INT NOT NULL,
@@ -19,6 +20,8 @@ BEGIN
 
         CONSTRAINT FK_KeHoachBaoQuan_NguoiLap
             FOREIGN KEY (nguoi_lap_id) REFERENCES NguoiDung(user_id),
+        CONSTRAINT FK_KeHoachBaoQuan_KeHoachKyThuat
+            FOREIGN KEY (ke_hoach_ky_thuat_id) REFERENCES KeHoachKyThuat(plan_id),
         CONSTRAINT FK_KeHoachBaoQuan_Tau
             FOREIGN KEY (tau_id) REFERENCES Tau(tau_id),
         CONSTRAINT FK_KeHoachBaoQuan_Nganh
@@ -34,6 +37,7 @@ BEGIN
     CREATE TABLE KeHoachBaoQuanTongHop
     (
         tong_hop_id INT IDENTITY(1,1) PRIMARY KEY,
+        ke_hoach_ky_thuat_id INT NULL,
         tau_id INT NOT NULL,
         ten_ke_hoach NVARCHAR(255) NOT NULL,
         dot_ke_hoach NVARCHAR(255) NULL,
@@ -54,6 +58,42 @@ BEGIN
         CONSTRAINT FK_KeHoachBaoQuanTongHop_NguoiPheDuyet
             FOREIGN KEY (nguoi_phe_duyet_id) REFERENCES NguoiDung(user_id)
     );
+END;
+GO
+
+IF COL_LENGTH('KeHoachBaoQuan', 'ke_hoach_ky_thuat_id') IS NULL
+BEGIN
+    ALTER TABLE KeHoachBaoQuan
+    ADD ke_hoach_ky_thuat_id INT NULL;
+END;
+GO
+
+IF COL_LENGTH('KeHoachBaoQuanTongHop', 'ke_hoach_ky_thuat_id') IS NULL
+BEGIN
+    ALTER TABLE KeHoachBaoQuanTongHop
+    ADD ke_hoach_ky_thuat_id INT NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.foreign_keys
+    WHERE name = 'FK_KeHoachBaoQuan_KeHoachKyThuat'
+)
+BEGIN
+    ALTER TABLE KeHoachBaoQuan
+    ADD CONSTRAINT FK_KeHoachBaoQuan_KeHoachKyThuat
+        FOREIGN KEY (ke_hoach_ky_thuat_id) REFERENCES KeHoachKyThuat(plan_id);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.foreign_keys
+    WHERE name = 'FK_KeHoachBaoQuanTongHop_KeHoachKyThuat'
+)
+BEGIN
+    ALTER TABLE KeHoachBaoQuanTongHop
+    ADD CONSTRAINT FK_KeHoachBaoQuanTongHop_KeHoachKyThuat
+        FOREIGN KEY (ke_hoach_ky_thuat_id) REFERENCES KeHoachKyThuat(plan_id);
 END;
 GO
 
@@ -97,6 +137,19 @@ BEGIN
     ALTER TABLE KeHoachBaoQuan
     ADD CONSTRAINT FK_KeHoachBaoQuan_TongHop
         FOREIGN KEY (tong_hop_id) REFERENCES KeHoachBaoQuanTongHop(tong_hop_id);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'UX_KeHoachBaoQuan_Nguon_Tau_Nganh'
+      AND object_id = OBJECT_ID('KeHoachBaoQuan')
+)
+BEGIN
+    CREATE UNIQUE INDEX UX_KeHoachBaoQuan_Nguon_Tau_Nganh
+    ON KeHoachBaoQuan(ke_hoach_ky_thuat_id, tau_id, nganh_id)
+    WHERE ke_hoach_ky_thuat_id IS NOT NULL;
 END;
 GO
 

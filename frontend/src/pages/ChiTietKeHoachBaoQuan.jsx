@@ -3,7 +3,6 @@ import axios from "axios";
 
 const API_URL = "http://localhost:3000/api/kehoachbaotri";
 const TEMPLATE_API_URL = "http://localhost:3000/api/phieucongnghebaotri";
-const ITEMS_PER_PAGE = 5;
 const DEFAULT_WORK_GROUP = "BẢO QUẢN DỰ PHÒNG VÀ KIỂM SỬA ĐỊNH KỲ";
 
 const normalizeRole = (value) =>
@@ -189,7 +188,6 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
   const [technologyForm, setTechnologyForm] = useState(null);
   const [loadingTechnologyForm, setLoadingTechnologyForm] = useState(false);
   const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
@@ -201,7 +199,10 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
   const isTruongNganh = role.includes("truong nganh");
   const isAggregatePlan = Boolean(plan.is_tong_hop);
   const planRecordId = plan.tong_hop_id || plan.plan_id;
-  const canEdit = !isAggregatePlan && isTruongNganh && plan.trang_thai === "Nháp";
+  const canEdit =
+    !isAggregatePlan &&
+    isTruongNganh &&
+    ["Nháp", "Từ chối"].includes(plan.trang_thai);
   const hasCycle = ["Tuần", "Tháng", "Quý"].includes(plan.loai_ke_hoach);
 
   useEffect(() => {
@@ -323,7 +324,7 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
     e.preventDefault();
 
     if (!canEdit) {
-      alert("Chỉ trưởng ngành được thêm/sửa chi tiết khi kế hoạch còn Nháp.");
+      alert("Chỉ Trưởng ngành được thêm/sửa chi tiết khi kế hoạch ở trạng thái Nháp hoặc Từ chối.");
       return;
     }
 
@@ -340,7 +341,6 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
 
       resetForm();
       loadDetails();
-      setCurrentPage(1);
     } catch (err) {
       alert("Lỗi: " + (err.response?.data?.error || err.message));
     }
@@ -377,6 +377,181 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
       loadDetails();
     } catch (err) {
       alert("Lỗi: " + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handlePrint = () => {
+    const safePlanName = String(plan.ten_ke_hoach || "Ke hoach BQDP-KSDK")
+      .replace(/[\\/:*?"<>|]/g, "-")
+      .trim();
+    const escapeHtml = (value) =>
+      String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    const formatCell = (value) => {
+      const text = value === null || value === undefined || value === ""
+        ? "-"
+        : String(value);
+      return escapeHtml(text).replace(/\r?\n/g, "<br />");
+    };
+    const printRows = sortedDetails.length > 0
+      ? sortedDetails.map((item, index) => {
+          const previousItem = sortedDetails[index - 1];
+          const shouldShowBranch =
+            isAggregatePlan &&
+            (!previousItem || previousItem.nganh_id !== item.nganh_id);
+          const shouldShowEquipment =
+            !previousItem ||
+            shouldShowBranch ||
+            getPlanBookGroupKey(previousItem) !== getPlanBookGroupKey(item);
+          const shouldShowWorkGroup =
+            shouldShowEquipment ||
+            !previousItem?.workGroup ||
+            previousItem.workGroup.title !== item.workGroup.title;
+          const rows = [];
+
+          if (shouldShowBranch) {
+            rows.push(`
+              <tr class="branch-row">
+                <td colspan="8">NGÀNH ${formatCell(item.ten_nganh || item.nganh_id)}${
+                  item.nguoi_lap ? ` - ${formatCell(item.nguoi_lap)}` : ""
+                }</td>
+              </tr>
+            `);
+          }
+
+          if (shouldShowEquipment) {
+            rows.push(`
+              <tr class="equipment-row">
+                <td>*</td>
+                <td colspan="7">${formatCell(getPlanBookGroupTitle(item))}</td>
+              </tr>
+            `);
+          }
+
+          if (shouldShowWorkGroup) {
+            rows.push(`
+              <tr class="work-group-row">
+                <td>${formatCell(item.workGroup?.stt)}</td>
+                <td colspan="7">${formatCell(item.workGroup?.title)}</td>
+              </tr>
+            `);
+          }
+
+          rows.push(`
+            <tr>
+              <td class="center">${formatCell(item.stt || index + 1)}</td>
+              <td>${formatCell(item.parsed?.content)}</td>
+              <td class="center">${formatCell(item.du_tinh_so_nguoi)}</td>
+              <td class="center">${formatCell(item.du_tinh_thoi_gian)}</td>
+              <td>${formatCell(item.parsed?.phuongTienDungCu)}</td>
+              <td>${formatCell(item.parsed?.vatTu)}</td>
+              <td>${formatCell(item.parsed?.tckt)}</td>
+              <td>${formatCell(item.ket_qua)}</td>
+            </tr>
+          `);
+
+          return rows.join("");
+        }).join("")
+      : '<tr><td colspan="8" class="empty">Chưa có chi tiết kế hoạch</td></tr>';
+    const printWindow = window.open("", "_blank", "width=1200,height=900");
+
+    if (!printWindow) {
+      alert("Trình duyệt đang chặn cửa sổ in. Vui lòng cho phép cửa sổ bật lên.");
+      return;
+    }
+
+    try {
+      printWindow.document.open();
+      printWindow.document.write(`
+        <!doctype html>
+        <html lang="vi">
+          <head>
+            <meta charset="UTF-8" />
+            <title>${escapeHtml(safePlanName)}</title>
+            <style>
+              @page { size: A4 landscape; margin: 10mm; }
+              * { box-sizing: border-box; }
+              html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+              body { width: 100%; font-family: "Times New Roman", Times, serif; font-size: 12px; }
+              .print-header { margin-bottom: 12px; text-align: center; }
+              .print-header h1 { margin: 0; font-size: 17px; text-transform: uppercase; }
+              .print-header h2 { margin: 4px 0 0; font-size: 15px; text-transform: uppercase; }
+              .print-header p { margin: 4px 0 0; font-size: 13px; }
+              .print-header strong { display: block; margin-top: 4px; }
+              table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+              thead { display: table-header-group; }
+              tr { break-inside: avoid; page-break-inside: avoid; }
+              th, td { border: 1px solid #000; padding: 5px; vertical-align: middle; line-height: 1.25; }
+              th { font-weight: 700; text-align: center; }
+              th:nth-child(1) { width: 4%; }
+              th:nth-child(2) { width: 31%; }
+              th:nth-child(3) { width: 7%; }
+              th:nth-child(4) { width: 10%; }
+              th:nth-child(5) { width: 14%; }
+              th:nth-child(6) { width: 10%; }
+              th:nth-child(7), th:nth-child(8) { width: 12%; }
+              .center { text-align: center; }
+              .branch-row td { background: #e8f4fb; font-weight: 700; text-transform: uppercase; }
+              .equipment-row td { background: #f2f2f2; font-weight: 700; }
+              .work-group-row td { font-weight: 700; text-transform: uppercase; }
+              .empty { padding: 22px; text-align: center; font-style: italic; }
+              .remarks { margin-top: 18px; font-size: 13px; }
+              .remarks div { height: 24px; border-bottom: 1px dotted #000; }
+              .signature { margin-top: 14px; padding-right: 70px; text-align: right; font-size: 13px; font-weight: 700; }
+            </style>
+          </head>
+          <body>
+            <header class="print-header">
+              <h1>PHIẾU CÔNG NGHỆ BQĐP - KSĐK NGÀY KỸ THUẬT ${formatCell(String(plan.loai_ke_hoach || "").toUpperCase())}</h1>
+              <h2>${
+                isAggregatePlan
+                  ? `TỔNG HỢP CÁC NGÀNH / TÀU ${formatCell(plan.ten_tau || plan.tau_id)}`
+                  : `CỦA NGÀNH ${formatCell(plan.ten_nganh)} / TÀU ${formatCell(plan.ten_tau || plan.tau_id)}`
+              }</h2>
+              <p>${formatCell(plan.dot_ke_hoach || plan.ten_ke_hoach)}</p>
+              <p>${formatCell(formatDateLongVN(plan.tu_ngay))}</p>
+              <strong>Thực hiện: ${formatCell(plan.nguoi_lap)}</strong>
+            </header>
+            <table>
+              <thead>
+                <tr>
+                  <th rowspan="2">TT</th>
+                  <th rowspan="2">Nội dung công việc</th>
+                  <th rowspan="2">Số người</th>
+                  <th rowspan="2">Dự kiến thời gian</th>
+                  <th colspan="2">Bảo đảm</th>
+                  <th rowspan="2">TCKT</th>
+                  <th rowspan="2">Kết quả</th>
+                </tr>
+                <tr><th>Phương tiện, Dụng cụ</th><th>Vật tư</th></tr>
+              </thead>
+              <tbody>${printRows}</tbody>
+            </table>
+            <div class="remarks"><strong>* Nhận xét:</strong><div></div><div></div></div>
+            <div class="signature">NHÓM TRƯỞNG</div>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+
+      const openPrintDialog = async () => {
+        await printWindow.document.fonts?.ready;
+        await new Promise((resolve) => window.setTimeout(resolve, 300));
+        printWindow.focus();
+        printWindow.print();
+      };
+
+      openPrintDialog().catch(() => {
+        printWindow.close();
+        alert("Không thể mở hộp thoại in. Vui lòng thử lại trên Chrome hoặc Edge.");
+      });
+    } catch {
+      printWindow.close();
+      alert("Không thể mở hộp thoại in. Vui lòng thử lại trên Chrome hoặc Edge.");
     }
   };
 
@@ -448,7 +623,6 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
       alert(`Đã thêm ${rows.length} dòng từ phiếu công nghệ.`);
       setSelectedTemplateRows([]);
       loadDetails();
-      setCurrentPage(1);
     } catch (err) {
       alert("Lỗi: " + (err.response?.data?.error || err.message));
     }
@@ -495,8 +669,6 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
     [filteredDetails, templateFormsByEquipment]
   );
 
-  const totalPages = Math.ceil(enrichedDetails.length / ITEMS_PER_PAGE);
-  const firstIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const sortedDetails = useMemo(
     () =>
       [...enrichedDetails].sort((a, b) => {
@@ -532,7 +704,6 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
       }),
     [enrichedDetails, isAggregatePlan]
   );
-  const currentDetails = sortedDetails.slice(firstIndex, firstIndex + ITEMS_PER_PAGE);
   const renderPlanBookRows = (rows, startIndex = 0, showActions = false) =>
     rows.map((item, index) => {
       const previousItem = rows[index - 1];
@@ -609,10 +780,7 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
           <input
             className="maintenance-search"
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setCurrentPage(1);
-            }}
+            onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm trang bị, nội dung, kết quả..."
           />
 
@@ -620,7 +788,7 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
             Quay lại
           </button>
 
-          <button className="print-action" onClick={() => window.print()}>
+          <button type="button" className="print-action" onClick={handlePrint}>
             In kế hoạch
           </button>
 
@@ -830,8 +998,8 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
             </tr>
           </thead>
           <tbody>
-            {currentDetails.length > 0 ? (
-              renderPlanBookRows(currentDetails, firstIndex, canEdit)
+            {sortedDetails.length > 0 ? (
+              renderPlanBookRows(sortedDetails, 0, canEdit)
             ) : (
               <tr>
                 <td colSpan={canEdit ? "9" : "8"} className="empty-row">
@@ -841,31 +1009,25 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
             )}
           </tbody>
         </table>
+      </div>
 
-        <div className="maintenance-pagination">
-          <button disabled={currentPage === 1} onClick={() => setCurrentPage(currentPage - 1)}>
-            Trước
-          </button>
-          <span>Trang {currentPage} / {totalPages || 1}</span>
-          <button disabled={currentPage === totalPages || totalPages === 0} onClick={() => setCurrentPage(currentPage + 1)}>
-            Sau
-          </button>
+      <div
+        id={`maintenance-print-document-${planRecordId}`}
+        className="maintenance-print-document print-only"
+      >
+        <div className="print-document-header">
+          <h3>PHIẾU CÔNG NGHỆ BQĐP - KSĐK NGÀY KỸ THUẬT {String(plan.loai_ke_hoach || "").toUpperCase()}</h3>
+          <h4>
+            {isAggregatePlan
+              ? `TỔNG HỢP CÁC NGÀNH / TÀU ${plan.ten_tau || plan.tau_id || "-"}`
+              : `CỦA NGÀNH ${plan.ten_nganh || "-"} / TÀU ${plan.ten_tau || plan.tau_id || "-"}`}
+          </h4>
+          <p>{plan.dot_ke_hoach || plan.ten_ke_hoach || ""}</p>
+          <p>{formatDateLongVN(plan.tu_ngay)}</p>
+          <strong>Thực hiện: {plan.nguoi_lap || "-"}</strong>
         </div>
-      </div>
 
-      <div className="print-document-header print-only">
-        <h3>PHIẾU CÔNG NGHỆ BQĐP - KSĐK NGÀY KỸ THUẬT {String(plan.loai_ke_hoach || "").toUpperCase()}</h3>
-        <h4>
-          {isAggregatePlan
-            ? `TỔNG HỢP CÁC NGÀNH / TÀU ${plan.ten_tau || plan.tau_id || "-"}`
-            : `CỦA NGÀNH ${plan.ten_nganh || "-"} / TÀU ${plan.ten_tau || plan.tau_id || "-"}`}
-        </h4>
-        <p>{plan.dot_ke_hoach || plan.ten_ke_hoach || ""}</p>
-        <p>{formatDateLongVN(plan.tu_ngay)}</p>
-        <strong>Thực hiện: {plan.nguoi_lap || "-"}</strong>
-      </div>
-
-      <div className="maintenance-table-card plan-book-card print-plan-book-card print-only">
+        <div className="maintenance-table-card plan-book-card print-plan-book-card">
         <table className="maintenance-detail-table maintenance-document-table">
           <thead>
             <tr>
@@ -903,6 +1065,7 @@ function ChiTietKeHoachBaoQuan({ plan, user, onBack }) {
 
         <div className="print-signature">
           <strong>NHÓM TRƯỞNG</strong>
+        </div>
         </div>
       </div>
     </div>

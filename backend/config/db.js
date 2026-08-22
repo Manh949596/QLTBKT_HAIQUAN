@@ -1,10 +1,12 @@
 const sql = require("mssql");
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
 const config = {
-    user: "sa",
-    password: "123456",
-    server: "MSI",
-    database: "QL_TRANG_BI_KY_THUAT",
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    server: process.env.DB_SERVER,
+    database: process.env.DB_DATABASE,
     options: {
         encrypt: false,
         trustServerCertificate: true

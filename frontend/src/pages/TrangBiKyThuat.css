@@ -124,6 +124,21 @@
   font-size: 14px;
 }
 
+.trangbi-page .assignment-employee-count,
+.trangbi-page .assignment-employee-error {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.trangbi-page .assignment-employee-count {
+  color: #475569;
+}
+
+.trangbi-page .assignment-employee-error {
+  color: #b91c1c;
+}
+
 .trangbi-note,
 .trangbi-page .assignment-task {
   grid-column: span 2;
@@ -353,12 +368,22 @@
 
 .trangbi-page .assign-btn,
 .trangbi-page .edit-btn,
-.trangbi-page .lock-btn {
+.trangbi-page .lock-btn,
+.trangbi-page .technology-form-btn {
   width: auto;
   padding: 7px 12px;
   margin-right: 6px;
   border-radius: 6px;
   font-size: 13px;
+}
+
+.trangbi-page .technology-form-btn {
+  border: 0;
+  background: #0f5f99;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 .trangbi-page .assign-btn {
@@ -637,6 +662,83 @@
   overflow-x: auto;
 }
 
+.measurement-history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 2px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #d8e4ed;
+  border-radius: 8px;
+  background: #f6f9fc;
+}
+
+.measurement-history-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #003566;
+}
+
+.measurement-history-summary span {
+  color: #5d6b78;
+  font-size: 13px;
+}
+
+.measurement-history-toggle,
+.measurement-history-clear {
+  width: auto;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.measurement-history-toggle {
+  background: #0077b6;
+  color: white;
+}
+
+.measurement-history-filters {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid #d8e4ed;
+  border-radius: 8px;
+  background: white;
+}
+
+.measurement-history-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.measurement-history-filters input {
+  min-width: 170px;
+  padding: 8px 10px;
+  border: 1px solid #ccd6dd;
+  border-radius: 6px;
+  background: white;
+}
+
+.measurement-history-clear {
+  border: 1px solid #8795a1;
+  background: white;
+  color: #4b5965;
+}
+
+.measurement-history-clear:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .technical-table table {
   width: 100%;
   min-width: 980px;
@@ -703,6 +805,18 @@
   }
 
   .trangbi-page .search-input {
+    width: 100%;
+  }
+
+  .measurement-history-toolbar,
+  .measurement-history-filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .measurement-history-toggle,
+  .measurement-history-clear,
+  .measurement-history-filters input {
     width: 100%;
   }
 

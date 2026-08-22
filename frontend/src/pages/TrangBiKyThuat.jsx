@@ -5,6 +5,7 @@ import DangKyThamSoVaKetQua from "./DangKyThamSoVaKetQua";
 import NhatKyMoMay from "./NhatKyMoMay";
 import PhanCongTrangBi from "./PhanCongTrangBi";
 import TrangBiBaoDuongSuaChua from "./TrangBiBaoDuongSuaChua";
+import KetQuaSuaChuaTrangBi from "./KetQuaSuaChuaTrangBi";
 import "./TrangBiKyThuat.css";
 
 const equipmentFeatureTitles = {
@@ -21,6 +22,11 @@ const normalizeRole = (value) =>
     .replace(/đ/g, "d")
     .replace(/Ä‘/g, "d")
     .trim();
+
+const isPositiveInteger = (value) => {
+  const normalized = String(value ?? "").trim();
+  return /^\d+$/.test(normalized) && Number(normalized) > 0;
+};
 
 function EquipmentFeaturePlaceholder({ title, trangBi }) {
   return (
@@ -41,7 +47,11 @@ function TrangBiKyThuat({
   selectedTrangBi,
   equipmentPage,
   onSelectTrangBi,
-  onBackToList
+  onOpenPhieuCongNghe,
+  onBackToList,
+  pendingRepairRegistration,
+  onCancelRepairRegistration,
+  onRepairRegistrationCompleted
 }) {
   const [trangBi, setTrangBi] = useState([]);
   const [search, setSearch] = useState("");
@@ -172,19 +182,29 @@ function TrangBiKyThuat({
     });
   };
 
-  const buildPayload = () => ({
-    ...form,
-    tau_id: user.tau_id,
-    nganh_id: user.nganh_id,
-    nguoi_phu_trach_id: user.user_id,
-    nam_san_xuat: form.nam_san_xuat || null
-  });
+  const buildPayload = () => {
+    const productionYear = String(form.nam_san_xuat ?? "").trim();
+
+    return {
+      ...form,
+      tau_id: user.tau_id,
+      nganh_id: user.nganh_id,
+      nguoi_phu_trach_id: user.user_id,
+      nam_san_xuat: productionYear ? Number(productionYear) : null
+    };
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!canManage) {
       alert("Tài khoản trưởng ngành cần có thông tin tàu và ngành.");
+      return;
+    }
+
+    const productionYear = String(form.nam_san_xuat ?? "").trim();
+    if (productionYear && !isPositiveInteger(productionYear)) {
+      alert("Năm sản xuất phải là số nguyên lớn hơn 0.");
       return;
     }
 
@@ -267,6 +287,8 @@ function TrangBiKyThuat({
     switch (item.trang_thai_de_nghi_sua_chua) {
       case "Đã gửi Thuyền trưởng":
         return "Chờ Thuyền trưởng phê duyệt";
+      case "Đã gửi Admin":
+        return "Chờ Admin kiểm tra";
       case "Đã gửi Hải đội":
         return "Chờ Hải đội phê duyệt";
       case "Đã gửi Lữ đoàn trưởng":
@@ -525,6 +547,18 @@ function TrangBiKyThuat({
       );
     }
 
+    if (equipmentPage === "ketquasuachua") {
+      return (
+        <KetQuaSuaChuaTrangBi
+          user={user}
+          trangBi={selectedTrangBi}
+          pendingRegistration={pendingRepairRegistration}
+          onCancelRegistration={onCancelRepairRegistration}
+          onRegistrationCompleted={onRepairRegistrationCompleted}
+        />
+      );
+    }
+
     return (
       <EquipmentFeaturePlaceholder
         title={equipmentFeatureTitles[equipmentPage] || "Chức năng trang bị"}
@@ -652,8 +686,24 @@ function TrangBiKyThuat({
               <input
                 name="nam_san_xuat"
                 type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
                 value={form.nam_san_xuat}
-                onChange={handleChange}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "" || /^\d+$/.test(value)) {
+                    setForm((current) => ({
+                      ...current,
+                      nam_san_xuat: value
+                    }));
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (["-", "+", "e", "E", ".", ","].includes(e.key)) {
+                    e.preventDefault();
+                  }
+                }}
                 placeholder="Nhập năm sản xuất"
               />
             </div>
@@ -889,7 +939,7 @@ function TrangBiKyThuat({
               <th>Năm SX</th>
               <th>Tình trạng</th>
               <th>Ghi chú</th>
-              {canManage && <th>Thao tác</th>}
+              <th>Thao tác</th>
             </tr>
           </thead>
 
@@ -919,56 +969,69 @@ function TrangBiKyThuat({
                     )}
                   </td>
                   <td>{item.ghi_chu || "-"}</td>
-                  {canManage && (
-                    <td>
-                      <button
-                        className="assign-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setAssigningItem(item);
-                        }}
-                      >
-                        Phân công
-                      </button>
+                  <td>
+                    <button
+                      type="button"
+                      className="technology-form-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenPhieuCongNghe(item);
+                      }}
+                    >
+                      Phiếu CN BQĐP - KSĐK
+                    </button>
 
-                      <button
-                        className="edit-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleEdit(item);
-                        }}
-                      >
-                        Sửa
-                      </button>
-
-                      <button
-                        className="lock-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDelete(item.trang_bi_id);
-                        }}
-                      >
-                        Xóa
-                      </button>
-
-                      {isBrokenEquipment(item) && !hasActiveRepairRequest(item) && (
+                    {canManage && (
+                      <>
                         <button
-                          className="repair-request-btn"
+                          className="assign-btn"
                           onClick={(e) => {
                             e.stopPropagation();
-                            openRepairRequest(item);
+                            setAssigningItem(item);
                           }}
                         >
-                          Đề nghị sửa chữa
+                          Phân công
                         </button>
-                      )}
-                    </td>
-                  )}
+
+                        <button
+                          className="edit-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEdit(item);
+                          }}
+                        >
+                          Sửa
+                        </button>
+
+                        <button
+                          className="lock-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(item.trang_bi_id);
+                          }}
+                        >
+                          Xóa
+                        </button>
+
+                        {isBrokenEquipment(item) && !hasActiveRepairRequest(item) && (
+                          <button
+                            className="repair-request-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openRepairRequest(item);
+                            }}
+                          >
+                            Đề nghị sửa chữa
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={canManage ? "12" : "11"} className="empty-row">
+                <td colSpan="12" className="empty-row">
                   Không tìm thấy trang bị kỹ thuật phù hợp
                 </td>
               </tr>

@@ -2,8 +2,9 @@
   flex: 1;
   padding: 30px;
   background: #eef2f7;
-  min-height: calc(100vh - 70px);
-  overflow-x: auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
 }
 
 .dashboard-cards {
@@ -61,20 +62,73 @@
   color: #1f2d3d;
   border-radius: 12px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
-  padding: 14px;
+  padding: 0;
+  overflow: hidden;
   z-index: 9999;
 }
 
-.notification-dropdown h4 {
-  margin: 0 0 10px;
-  color: #003566;
+.notification-dropdown-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
   border-bottom: 1px solid #e6edf3;
-  padding-bottom: 8px;
+}
+
+.notification-dropdown-heading h4 {
+  margin: 0;
+  color: #003566;
+}
+
+.notification-dropdown-heading small {
+  display: block;
+  margin-top: 3px;
+  color: #718096;
+}
+
+.notification-dropdown-heading button {
+  width: auto;
+  border: none;
+  background: transparent;
+  color: #0068a9;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: right;
+}
+
+.notification-dropdown-heading button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.notification-dropdown-list {
+  max-height: min(520px, calc(100vh - 190px));
+  overflow-y: auto;
 }
 
 .notification-item {
-  padding: 10px;
+  position: relative;
+  padding: 12px 14px 12px 20px;
   border-bottom: 1px solid #eef2f7;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.notification-item:hover {
+  background: #f6faff;
+}
+
+.notification-item.unread::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 18px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #087bb8;
 }
 
 .notification-item:last-child {
@@ -92,6 +146,80 @@
   color: #536471;
   font-size: 13px;
   line-height: 1.4;
+}
+
+.notification-item.technical-plan-reminder {
+  margin: 6px 0;
+  border: 1px solid #f0c36d;
+  border-left: 4px solid #d99000;
+  background: #fff9e8;
+}
+
+.notification-item.overdue-reminder {
+  border-color: #e2a19a;
+  border-left-color: #b42318;
+  background: #fff1f0;
+}
+
+.notification-empty {
+  padding: 28px 20px;
+  text-align: center;
+  color: #60758a;
+}
+
+.notification-empty > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 9px;
+  border-radius: 50%;
+  background: #e8f7ef;
+  color: #168654;
+  font-weight: 800;
+}
+
+.notification-empty strong {
+  display: block;
+  color: #173a59;
+}
+
+.notification-empty p {
+  margin: 5px 0 0;
+  font-size: 12px;
+}
+
+.notification-history-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border: 0;
+  border-top: 1px solid #e6edf3;
+  background: #f8fbfe;
+  color: #005b96;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notification-history-link:hover {
+  background: #edf6fc;
+}
+
+.notification-deadline-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: #d99000;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.overdue-reminder .notification-deadline-label {
+  background: #b42318;
 }
 
 .notification-actions {

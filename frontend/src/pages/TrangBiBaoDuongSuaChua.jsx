@@ -130,10 +130,17 @@ const isTemplatePrefilledResult = (item) => {
   return !hasActualInput && resultMatchesTckt && noteLooksImported;
 };
 
-const getPlanProgress = (rows, drafts) => {
+const getActualOrEstimatedValue = (actualValue, estimatedValue) =>
+  String(actualValue ?? "").trim() !== ""
+    ? actualValue
+    : estimatedValue ?? "";
+
+const getPlanProgress = (rows) => {
   const doneCount = rows.filter((row) => {
-    const draft = drafts[row.detail_id] || {};
-    return Boolean(draft.ket_qua || draft.thuc_te_so_nguoi || draft.thuc_te_thoi_gian);
+    const hasActualInput = Boolean(row.thuc_te_so_nguoi || row.thuc_te_thoi_gian);
+    const hasEnteredResult = Boolean(row.ket_qua) && !isTemplatePrefilledResult(row);
+
+    return hasActualInput || hasEnteredResult;
   }).length;
 
   return {
@@ -218,8 +225,14 @@ function TrangBiBaoDuongSuaChua({ user, trangBi }) {
           nextRows.map((item) => [
             item.detail_id,
             {
-              thuc_te_so_nguoi: item.thuc_te_so_nguoi ?? "",
-              thuc_te_thoi_gian: item.thuc_te_thoi_gian || "",
+              thuc_te_so_nguoi: getActualOrEstimatedValue(
+                item.thuc_te_so_nguoi,
+                canEdit ? item.du_tinh_so_nguoi : ""
+              ),
+              thuc_te_thoi_gian: getActualOrEstimatedValue(
+                item.thuc_te_thoi_gian,
+                canEdit ? item.du_tinh_thoi_gian : ""
+              ),
               ket_qua: isTemplatePrefilledResult(item) ? "" : item.ket_qua || "",
               ghi_chu: isTemplatePrefilledResult(item) ? "" : item.ghi_chu || ""
             }
@@ -234,7 +247,7 @@ function TrangBiBaoDuongSuaChua({ user, trangBi }) {
     } finally {
       setLoading(false);
     }
-  }, [trangBi, user]);
+  }, [canEdit, trangBi, user]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -324,7 +337,7 @@ function TrangBiBaoDuongSuaChua({ user, trangBi }) {
   const renderPlanList = () => (
     <div className="equipment-plan-list">
       {planGroups.map((group) => {
-        const progress = getPlanProgress(group.rows, drafts);
+        const progress = getPlanProgress(group.rows);
 
         return (
           <button
@@ -357,7 +370,7 @@ function TrangBiBaoDuongSuaChua({ user, trangBi }) {
   const renderSelectedPlan = () => {
     if (!selectedPlan) return null;
 
-    const progress = getPlanProgress(selectedPlan.rows, drafts);
+    const progress = getPlanProgress(selectedPlan.rows);
 
     return (
       <div className="equipment-maintenance-detail-view">

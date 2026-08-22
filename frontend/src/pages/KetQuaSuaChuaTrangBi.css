@@ -1,0 +1,310 @@
+.equipment-repair-result-page {
+  display: grid;
+  gap: 14px;
+}
+
+.equipment-repair-entry-card,
+.equipment-repair-history-card {
+  padding: 14px;
+  border: 1px solid #d7e0e7;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgba(0, 53, 102, 0.06);
+}
+
+.equipment-repair-section-title,
+.equipment-repair-history-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.equipment-repair-section-title h3,
+.equipment-repair-history-header h3 {
+  margin: 0;
+  color: #003566;
+  font-size: 17px;
+}
+
+.equipment-repair-section-title p,
+.equipment-repair-history-header p {
+  margin: 5px 0 0;
+  color: #60778a;
+  font-size: 12px;
+}
+
+.equipment-repair-section-title > span {
+  color: #60778a;
+  font-size: 11px;
+}
+
+.equipment-repair-entry-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+  padding: 12px;
+  border: 1px solid #e1e8ed;
+  border-radius: 7px;
+  background: #fbfcfd;
+}
+
+.equipment-repair-entry-form label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.equipment-repair-entry-form label > span {
+  color: #003566;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.equipment-repair-entry-form input,
+.equipment-repair-entry-form select,
+.equipment-repair-entry-form textarea,
+.equipment-repair-history-tools input {
+  width: 100%;
+  border: 1px solid #b9c9d5;
+  border-radius: 5px;
+  padding: 9px 10px;
+  background: #fff;
+  color: #183a55;
+  font: 12px/1.4 Arial, sans-serif;
+  outline: none;
+}
+
+.equipment-repair-entry-form textarea {
+  min-height: 56px;
+  resize: vertical;
+}
+
+.equipment-repair-entry-form input:focus,
+.equipment-repair-entry-form select:focus,
+.equipment-repair-entry-form textarea:focus,
+.equipment-repair-history-tools input:focus {
+  border-color: #0877b9;
+  box-shadow: 0 0 0 2px rgba(8, 119, 185, 0.1);
+}
+
+.equipment-repair-wide-field {
+  grid-column: span 2;
+}
+
+.equipment-repair-result-field {
+  grid-column: span 2;
+}
+
+.equipment-repair-note-field {
+  grid-column: span 3;
+}
+
+.equipment-repair-entry-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.equipment-repair-entry-actions button {
+  width: auto;
+  border: 0;
+  border-radius: 5px;
+  padding: 9px 13px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.equipment-repair-entry-actions button:first-child {
+  background: #0877b9;
+  color: #fff;
+}
+
+.equipment-repair-entry-actions button:last-child {
+  background: #6b7780;
+  color: #fff;
+}
+
+.equipment-repair-entry-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.equipment-repair-form-error,
+.equipment-repair-success {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.equipment-repair-form-error {
+  border: 1px solid #fecaca;
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+.equipment-repair-success {
+  margin: 0;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.equipment-repair-history-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.equipment-repair-history-tools input {
+  width: 270px;
+}
+
+.equipment-repair-history-tools span {
+  padding: 8px 10px;
+  border: 1px solid #bfd2df;
+  border-radius: 5px;
+  color: #31546c;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.equipment-repair-result-error,
+.equipment-repair-result-empty {
+  padding: 18px;
+  border-radius: 6px;
+}
+
+.equipment-repair-result-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid #fecaca;
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+.equipment-repair-result-error button {
+  width: auto;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: #b91c1c;
+  color: #fff;
+  cursor: pointer;
+}
+
+.equipment-repair-result-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px dashed #bdccd7;
+  background: #f8fafc;
+  color: #60778a;
+  text-align: center;
+  font-size: 12px;
+}
+
+.equipment-repair-result-empty strong {
+  color: #31546c;
+}
+
+.equipment-repair-result-table-wrap {
+  overflow-x: auto;
+}
+
+.equipment-repair-result-table {
+  width: 100%;
+  min-width: 1120px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.equipment-repair-result-table th {
+  padding: 10px 8px;
+  border-right: 1px solid rgba(255, 255, 255, 0.22);
+  background: #073f70;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.equipment-repair-result-table th:first-child,
+.equipment-repair-result-table td:first-child {
+  width: 44px;
+  text-align: center;
+}
+
+.equipment-repair-result-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #dce4ea;
+  color: #29475c;
+  font-size: 11px;
+  line-height: 1.45;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.equipment-repair-result-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+.equipment-repair-result-table td small,
+.equipment-repair-result-table td span {
+  display: block;
+}
+
+.equipment-repair-result-table td small + small {
+  margin-top: 4px;
+}
+
+.equipment-repair-result-table td b {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 10px;
+}
+
+@media (max-width: 1100px) {
+  .equipment-repair-entry-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .equipment-repair-note-field {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 680px) {
+  .equipment-repair-section-title,
+  .equipment-repair-history-header,
+  .equipment-repair-history-tools {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .equipment-repair-entry-form {
+    grid-template-columns: 1fr;
+  }
+
+  .equipment-repair-wide-field,
+  .equipment-repair-result-field,
+  .equipment-repair-note-field {
+    grid-column: span 1;
+  }
+
+  .equipment-repair-history-tools input {
+    width: 100%;
+  }
+}

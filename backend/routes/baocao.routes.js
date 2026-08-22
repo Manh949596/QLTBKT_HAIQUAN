@@ -2,6 +2,7 @@ const express = require("express");
 
 const { connectDB, sql } = require("../config/db");
 const { requireSession } = require("../middleware/auth-session");
+const { ensureInventoryTables } = require("../services/inventory-schema");
 const {
   AUDIENCE_PROFILES,
   applyScopeInputs,
@@ -535,6 +536,7 @@ async function queryOfficialInventory(pool, scope) {
       dk.ten_dot,
       dk.tu_ngay,
       dk.den_ngay,
+      dk.han_hoan_thanh,
       dk.thoi_diem_chot,
       nd.ho_ten AS nguoi_chot
     FROM DotKiemKe dk
@@ -557,18 +559,18 @@ async function queryOfficialInventory(pool, scope) {
         ct.don_vi_tinh,
         ct.so_luong_so_sach,
         ct.so_luong_thuc_te,
-        ct.cap_1,
-        ct.cap_2,
-        ct.cap_3,
-        ct.cap_4,
-        ct.cap_5,
+        ct.cap_trang_bi,
         ct.thua,
         ct.thieu,
-        ct.thuyet_minh
+        ct.thuyet_minh,
+        t.ten_tau,
+        n.ten_nganh
       FROM ChiTietKiemKe ct
       INNER JOIN TrangBiKyThuat tb ON ct.trang_bi_id = tb.trang_bi_id
+      LEFT JOIN Tau t ON tb.tau_id = t.tau_id
+      LEFT JOIN Nganh n ON tb.nganh_id = n.nganh_id
       WHERE ct.dot_kiem_ke_id = @dot_kiem_ke_id
-      ORDER BY tb.loai_trang_bi, tb.ten_trang_bi
+      ORDER BY t.ten_tau, n.ten_nganh, tb.loai_trang_bi, tb.ten_trang_bi
     `);
 
   return { session, rows: detailResult.recordset };
@@ -754,6 +756,7 @@ router.get("/tongquan", async (req, res) => {
     const dateRange = getDateRange(req.query);
     const pool = await connectDB();
     await ensurePhanCongTable(pool);
+    await ensureInventoryTables(pool);
 
     const audienceKey = getAudienceKey(req.user.ten_vai_tro);
     const audience = AUDIENCE_PROFILES[audienceKey];

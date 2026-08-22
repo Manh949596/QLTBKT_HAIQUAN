@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1250" viewBox="0 0 1900 1250">
+  <defs>
+    <style>
+      .title { font: 700 34px "Arial", "DejaVu Sans", sans-serif; fill: #0f2f4f; }
+      .subtitle { font: 500 18px "Arial", "DejaVu Sans", sans-serif; fill: #49657d; }
+      .boundary-label { font: 700 19px "Arial", "DejaVu Sans", sans-serif; fill: #315b7d; letter-spacing: .5px; }
+      .module-title { font: 700 22px "Arial", "DejaVu Sans", sans-serif; fill: #ffffff; }
+      .function { font: 500 18px "Arial", "DejaVu Sans", sans-serif; fill: #20384b; }
+      .function-small { font: 500 16px "Arial", "DejaVu Sans", sans-serif; fill: #20384b; }
+      .actor { font: 700 18px "Arial", "DejaVu Sans", sans-serif; fill: #173b59; text-anchor: middle; }
+      .actor-small { font: 600 15px "Arial", "DejaVu Sans", sans-serif; fill: #173b59; text-anchor: middle; }
+      .flow { font: 600 15px "Arial", "DejaVu Sans", sans-serif; fill: #38556c; text-anchor: middle; }
+      .caption { font: italic 500 18px "Arial", "DejaVu Sans", sans-serif; fill: #31495c; text-anchor: middle; }
+      .box { fill: #f8fbfe; stroke: #315b7d; stroke-width: 2.5; }
+      .header { fill: #2f668f; }
+      .divider { stroke: #b8cad8; stroke-width: 1.4; }
+      .actor-shape { fill: #eef7fc; stroke: #2f668f; stroke-width: 2.5; }
+      .boundary { fill: #fdfefe; stroke: #6d8aa2; stroke-width: 2.5; stroke-dasharray: 10 7; }
+      .arrow { fill: none; stroke: #365d78; stroke-width: 2.5; marker-end: url(#arrowhead); }
+      .arrow-soft { fill: none; stroke: #63829a; stroke-width: 2.2; marker-end: url(#arrowhead-soft); }
+      .arrow-return { fill: none; stroke: #a46a28; stroke-width: 2.4; marker-end: url(#arrowhead-return); }
+      .entity { fill: #f0f4f8; stroke: #2f668f; stroke-width: 2.5; }
+    </style>
+    <marker id="arrowhead" markerWidth="11" markerHeight="8" refX="10" refY="4" orient="auto">
+      <path d="M0,0 L11,4 L0,8 Z" fill="#365d78"/>
+    </marker>
+    <marker id="arrowhead-soft" markerWidth="11" markerHeight="8" refX="10" refY="4" orient="auto">
+      <path d="M0,0 L11,4 L0,8 Z" fill="#63829a"/>
+    </marker>
+    <marker id="arrowhead-return" markerWidth="11" markerHeight="8" refX="10" refY="4" orient="auto">
+      <path d="M0,0 L11,4 L0,8 Z" fill="#a46a28"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#23445d" flood-opacity=".13"/>
+    </filter>
+  </defs>
+
+  <rect width="1900" height="1250" fill="#ffffff"/>
+  <text x="950" y="50" class="title" text-anchor="middle">MÔ HÌNH TIẾN TRÌNH NGHIỆP VỤ<br/>HỆ THỐNG QUẢN LÝ TRANG BỊ KỸ THUẬT TÀU HẢI QUÂN LỮ ĐOÀN 175</text>
+
+  <rect x="250" y="150" width="1400" height="1030" rx="10" class="boundary"/>
+  <rect x="280" y="130" width="430" height="36" rx="6" fill="#ffffff"/>
+  <text x="300" y="155" class="boundary-label">HỆ THỐNG QUẢN LÝ TRANG BỊ KỸ THUẬT</text>
+
+  <!-- External entities -->
+  <g filter="url(#shadow)">
+    <ellipse cx="130" cy="260" rx="120" ry="54" class="entity"/>
+    <text x="130" y="250" class="actor">CƠ QUAN CẤP TRÊN</text>
+    <text x="130" y="272" class="actor-small">(Chỉ thị, Báo cáo)</text>
+  </g>
+  <g filter="url(#shadow)">
+    <ellipse cx="130" cy="440" rx="120" ry="54" class="entity"/>
+    <text x="130" y="430" class="actor">ĐƠN VỊ TRỰC THUỘC</text>
+    <text x="130" y="452" class="actor-small">(Hồ sơ, Yêu cầu)</text>
+  </g>
+  <g filter="url(#shadow)">
+    <ellipse cx="130" cy="620" rx="120" ry="54" class="entity"/>
+    <text x="130" y="610" class="actor">KHO KỸ THUẬT</text>
+    <text x="130" y="632" class="actor-small">(Hồ sơ trang bị, Vật tư)</text>
+  </g>
+  <g filter="url(#shadow)">
+    <ellipse cx="130" cy="800" rx="120" ry="54" class="entity"/>
+    <text x="130" y="790" class="actor">NHÀ MÁY SỬA CHỮA</text>
+    <text x="130" y="812" class="actor-small">(Yêu cầu sửa chữa, Báo cáo)</text>
+  </g>
+
+  <!-- Role modules -->
+  <g filter="url(#shadow)">
+    <rect x="340" y="190" width="560" height="220" rx="8" class="box"/>
+    <path d="M346 190 H896 Q902 190 902 196 V232 H340 V196 Q340 190 346 190 Z" class="header"/>
+  </g>
+  <text x="620" y="225" class="module-title" text-anchor="middle">BP01 - CHỈ HUY LỮ ĐOÀN</text>
+  <line x1="340" y1="232" x2="900" y2="232" class="divider"/>
+  <text x="360" y="264" class="function">＋ Phê duyệt kế hoạch kỹ thuật</text>
+  <line x1="360" y1="280" x2="880" y2="280" class="divider"/>
+  <text x="360" y="311" class="function">＋ Chỉ đạo sửa chữa, kiểm kê, bảo dưỡng</text>
+  <line x1="360" y1="327" x2="880" y2="327" class="divider"/>
+  <text x="360" y="347" class="function">＋ Theo dõi báo cáo tiến độ và thống kê</text>
+  <line x1="360" y1="363" x2="880" y2="363" class="divider"/>
+  <text x="360" y="395" class="function">＋ Duyệt phiếu công nghệ, BQĐP-KSĐK</text>
+
+  <g filter="url(#shadow)">
+    <rect x="980" y="190" width="560" height="220" rx="8" class="box"/>
+    <path d="M986 190 H1536 Q1542 190 1542 196 V232 H980 V196 Q980 190 986 190 Z" class="header"/>
+  </g>
+  <text x="1260" y="225" class="module-title" text-anchor="middle">BP02 - QUẢN TRỊ VIÊN HỆ THỐNG</text>
+  <line x1="980" y1="232" x2="1540" y2="232" class="divider"/>
+  <text x="1000" y="264" class="function">＋ Quản lý tài khoản, phân quyền</text>
+  <line x1="1000" y1="280" x2="1530" y2="280" class="divider"/>
+  <text x="1000" y="311" class="function">＋ Quản lý Hải đội, tàu, ngành, trang bị</text>
+  <line x1="1000" y1="327" x2="1530" y2="327" class="divider"/>
+  <text x="1000" y="347" class="function">＋ Lập kế hoạch kỹ thuật, BQĐP-KSĐK</text>
+  <line x1="1000" y1="363" x2="1530" y2="363" class="divider"/>
+  <text x="1000" y="395" class="function">＋ Ban hành kế hoạch, trình phê duyệt</text>
+
+  <g filter="url(#shadow)">
+    <rect x="340" y="460" width="560" height="250" rx="8" class="box"/>
+    <path d="M346 460 H896 Q902 460 902 466 V506 H340 V466 Q340 460 346 460 Z" class="header"/>
+  </g>
+  <text x="620" y="495" class="module-title" text-anchor="middle">BP03 - HẢI ĐỘI TRƯỞNG</text>
+  <line x1="340" y1="506" x2="900" y2="506" class="divider"/>
+  <text x="360" y="538" class="function">＋ Theo dõi tàu, trang bị và tiến độ</text>
+  <line x1="360" y1="554" x2="880" y2="554" class="divider"/>
+  <text x="360" y="584" class="function">＋ Tổng hợp báo cáo tình trạng</text>
+  <line x1="360" y1="600" x2="880" y2="600" class="divider"/>
+  <text x="360" y="630" class="function">＋ Chỉ đạo phối hợp giữa tàu và ngành</text>
+  <text x="360" y="668" class="function-small">＋ Theo dõi kiểm kê, bảo dưỡng, sửa chữa</text>
+
+  <g filter="url(#shadow)">
+    <rect x="980" y="460" width="560" height="250" rx="8" class="box"/>
+    <path d="M986 460 H1536 Q1542 460 1542 466 V506 H980 V466 Q980 460 986 460 Z" class="header"/>
+  </g>
+  <text x="1260" y="495" class="module-title" text-anchor="middle">BP04 - THUYỀN TRƯỞNG</text>
+  <line x1="980" y1="506" x2="1540" y2="506" class="divider"/>
+  <text x="1000" y="538" class="function">＋ Tiếp nhận kế hoạch, tổ chức thực hiện</text>
+  <line x1="1000" y1="554" x2="1530" y2="554" class="divider"/>
+  <text x="1000" y="584" class="function">＋ Chỉ đạo trưởng ngành, phân công nhiệm vụ</text>
+  <line x1="1000" y1="600" x2="1530" y2="600" class="divider"/>
+  <text x="1000" y="630" class="function">＋ Theo dõi tiến độ, xác nhận kiểm kê</text>
+  <text x="1000" y="668" class="function-small">＋ Tổng hợp và gửi báo cáo lên Hải đội</text>
+
+  <g filter="url(#shadow)">
+    <rect x="340" y="750" width="560" height="220" rx="8" class="box"/>
+    <path d="M346 750 H896 Q902 750 902 756 V786 H340 V756 Q340 750 346 750 Z" class="header"/>
+  </g>
+  <text x="620" y="785" class="module-title" text-anchor="middle">BP05 - TRƯỞNG NGÀNH</text>
+  <line x1="340" y1="786" x2="900" y2="786" class="divider"/>
+  <text x="360" y="818" class="function">＋ Quản lý trang bị, khối máy và thông số</text>
+  <line x1="360" y1="834" x2="880" y2="834" class="divider"/>
+  <text x="360" y="864" class="function">＋ Phân công nhân viên và kiểm tra kết quả</text>
+  <line x1="360" y1="880" x2="880" y2="880" class="divider"/>
+  <text x="360" y="910" class="function">＋ Xác nhận bảo dưỡng, sửa chữa, kiểm kê</text>
+
+  <g filter="url(#shadow)">
+    <rect x="980" y="750" width="560" height="220" rx="8" class="box"/>
+    <path d="M986 750 H1536 Q1542 750 1542 756 V786 H980 V756 Q980 750 986 750 Z" class="header"/>
+  </g>
+  <text x="1260" y="785" class="module-title" text-anchor="middle">BP06 - NHÂN VIÊN KỸ THUẬT</text>
+  <line x1="980" y1="786" x2="1540" y2="786" class="divider"/>
+  <text x="1000" y="818" class="function">＋ Thực hiện bảo dưỡng, sửa chữa, kiểm kê</text>
+  <line x1="1000" y1="834" x2="1530" y2="834" class="divider"/>
+  <text x="1000" y="864" class="function">＋ Ghi nhật ký mở máy, nhập thông số</text>
+  <line x1="1000" y1="880" x2="1530" y2="880" class="divider"/>
+  <text x="1000" y="910" class="function">＋ Cập nhật kết quả, báo cáo và cảnh báo</text>
+
+  <!-- Flows from external entities -->
+  <path d="M250 260 H340" class="arrow"/>
+  <text x="295" y="240" class="flow">Chỉ thị / Báo cáo</text>
+  <path d="M250 440 H340" class="arrow"/>
+  <text x="295" y="420" class="flow">Yêu cầu / Hồ sơ</text>
+  <path d="M250 620 H340" class="arrow"/>
+  <text x="295" y="600" class="flow">Hồ sơ trang bị</text>
+  <path d="M250 800 H340" class="arrow"/>
+  <text x="295" y="780" class="flow">Yêu cầu sửa chữa</text>
+
+  <!-- Internal flows -->
+  <path d="M900 300 H980" class="arrow"/>
+  <text x="940" y="282" class="flow">Trình phê duyệt kế hoạch</text>
+  <path d="M980 270 H900" class="arrow-return"/>
+  <text x="940" y="252" class="flow">Quyết định phê duyệt / Từ chối</text>
+
+  <path d="M900 385 H980" class="arrow-soft"/>
+  <text x="940" y="365" class="flow">Báo cáo tổng hợp / Thống kê</text>
+
+  <path d="M900 540 H980" class="arrow"/>
+  <text x="940" y="522" class="flow">Kế hoạch kỹ thuật đã ban hành</text>
+  <path d="M980 620 H900" class="arrow-soft"/>
+  <text x="940" y="602" class="flow">Báo cáo tiến độ</text>
+
+  <path d="M900 675 H980" class="arrow"/>
+  <text x="940" y="657" class="flow">Chỉ đạo tổ chức thực hiện</text>
+  <path d="M980 740 H900" class="arrow-soft"/>
+  <text x="940" y="722" class="flow">Phản hồi kết quả</text>
+
+  <path d="M680 840 H900" class="arrow"/>
+  <text x="785" y="824" class="flow">Khai báo trang bị / khối máy</text>
+  <path d="M900 860 H680" class="arrow-soft"/>
+  <text x="785" y="880" class="flow">Theo dõi trang bị / nhật ký</text>
+
+  <path d="M1540 840 H1270" class="arrow"/>
+  <text x="1405" y="824" class="flow">Cảnh báo sự cố / đề nghị sửa chữa</text>
+  <path d="M1270 860 H1540" class="arrow-soft"/>
+  <text x="1405" y="880" class="flow">Kết quả kiểm tra / xác nhận</text>
+
+  <path d="M620 680 V740 H900" class="arrow"/>
+  <text x="760" y="720" class="flow">Phiếu công nghệ BQĐP-KSĐK</text>
+  <path d="M900 780 H620" class="arrow-soft"/>
+  <text x="760" y="760" class="flow">Xác nhận / lưu hồ sơ</text>
+
+  <path d="M620 930 H980" class="arrow"/>
+  <text x="800" y="914" class="flow">Kế hoạch kiểm kê</text>
+  <path d="M980 950 H620" class="arrow-soft"/>
+  <text x="800" y="966" class="flow">Kết quả kiểm kê / Đối chiếu</text>
+
+  <path d="M1260 400 H1540" class="arrow"/>
+  <text x="1400" y="382" class="flow">Dữ liệu nền / Phân quyền</text>
+  <path d="M1540 420 H1260" class="arrow-soft"/>
+  <text x="1400" y="442" class="flow">Tình trạng phép và tài khoản</text>
+
+  <!-- Cross flows for repairs and reports -->
+  <path d="M720 980 H1030 V920" class="arrow"/>
+  <text x="870" y="948" class="flow">Báo cáo sửa chữa / bảo dưỡng</text>
+  <path d="M1030 900 H720" class="arrow-soft"/>
+  <text x="870" y="920" class="flow">Lưu lịch sử / Hồ sơ kỹ thuật</text>
+
+  <path d="M1160 980 H1540" class="arrow"/>
+  <text x="1350" y="962" class="flow">Báo cáo ngược lên Hải đội / Lữ đoàn</text>
+  <path d="M1540 1000 H1160" class="arrow-soft"/>
+  <text x="1350" y="1022" class="flow">Chỉ đạo điều hành</text>
+
+  <text x="950" y="1220" class="caption">Mô hình tiến trình nghiệp vụ tổng thể cho hệ thống quản lý trang bị kỹ thuật tàu Hải quân Lữ đoàn 175</text>
+</svg>

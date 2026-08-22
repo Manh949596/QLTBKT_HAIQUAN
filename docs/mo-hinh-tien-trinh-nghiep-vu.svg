@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1250" viewBox="0 0 1900 1250">
+  <defs>
+    <style>
+      .title { font: 700 34px "Arial", "DejaVu Sans", sans-serif; fill: #0f2f4f; }
+      .subtitle { font: 500 18px "Arial", "DejaVu Sans", sans-serif; fill: #49657d; }
+      .boundary-label { font: 700 19px "Arial", "DejaVu Sans", sans-serif; fill: #315b7d; letter-spacing: .5px; }
+      .module-title { font: 700 22px "Arial", "DejaVu Sans", sans-serif; fill: #ffffff; }
+      .function { font: 500 18px "Arial", "DejaVu Sans", sans-serif; fill: #20384b; }
+      .actor { font: 700 18px "Arial", "DejaVu Sans", sans-serif; fill: #173b59; text-anchor: middle; }
+      .actor-small { font: 600 16px "Arial", "DejaVu Sans", sans-serif; fill: #173b59; text-anchor: middle; }
+      .flow { font: 600 15px "Arial", "DejaVu Sans", sans-serif; fill: #38556c; text-anchor: middle; }
+      .caption { font: italic 500 18px "Arial", "DejaVu Sans", sans-serif; fill: #31495c; text-anchor: middle; }
+      .box { fill: #f8fbfe; stroke: #315b7d; stroke-width: 2.5; }
+      .header { fill: #2f668f; }
+      .divider { stroke: #b8cad8; stroke-width: 1.4; }
+      .actor-shape { fill: #eef7fc; stroke: #2f668f; stroke-width: 2.5; }
+      .boundary { fill: #fdfefe; stroke: #6d8aa2; stroke-width: 2.5; stroke-dasharray: 10 7; }
+      .arrow { fill: none; stroke: #365d78; stroke-width: 2.5; marker-end: url(#arrowhead); }
+      .arrow-soft { fill: none; stroke: #63829a; stroke-width: 2.2; marker-end: url(#arrowhead-soft); }
+      .arrow-return { fill: none; stroke: #a46a28; stroke-width: 2.4; marker-end: url(#arrowhead-return); }
+    </style>
+    <marker id="arrowhead" markerWidth="11" markerHeight="8" refX="10" refY="4" orient="auto">
+      <path d="M0,0 L11,4 L0,8 Z" fill="#365d78"/>
+    </marker>
+    <marker id="arrowhead-soft" markerWidth="11" markerHeight="8" refX="10" refY="4" orient="auto">
+      <path d="M0,0 L11,4 L0,8 Z" fill="#63829a"/>
+    </marker>
+    <marker id="arrowhead-return" markerWidth="11" markerHeight="8" refX="10" refY="4" orient="auto">
+      <path d="M0,0 L11,4 L0,8 Z" fill="#a46a28"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#23445d" flood-opacity=".13"/>
+    </filter>
+  </defs>
+
+  <rect width="1900" height="1250" fill="#ffffff"/>
+  <text x="950" y="45" class="title" text-anchor="middle">1.4.2. MÔ HÌNH TIẾN TRÌNH NGHIỆP VỤ</text>
+
+  <!-- System boundary -->
+  <rect x="300" y="160" width="1300" height="1000" rx="8" class="boundary"/>
+  <rect x="330" y="142" width="410" height="36" rx="6" fill="#ffffff"/>
+  <text x="350" y="167" class="boundary-label">HỆ THỐNG QUẢN LÝ TRANG BỊ KỸ THUẬT</text>
+
+  <!-- Actors -->
+  <ellipse cx="155" cy="320" rx="122" ry="54" class="actor-shape" filter="url(#shadow)"/>
+  <text x="155" y="315" class="actor">TRƯỞNG NGÀNH</text>
+  <text x="155" y="340" class="actor-small">kỹ thuật</text>
+
+  <ellipse cx="155" cy="675" rx="122" ry="54" class="actor-shape" filter="url(#shadow)"/>
+  <text x="155" y="670" class="actor">NHÂN VIÊN</text>
+  <text x="155" y="695" class="actor-small">kỹ thuật</text>
+
+  <ellipse cx="1745" cy="320" rx="122" ry="54" class="actor-shape" filter="url(#shadow)"/>
+  <text x="1745" y="315" class="actor">QUẢN TRỊ VIÊN</text>
+  <text x="1745" y="340" class="actor-small">hệ thống</text>
+
+  <ellipse cx="950" cy="118" rx="245" ry="46" class="actor-shape" filter="url(#shadow)"/>
+  <text x="950" y="111" class="actor">CÁC CẤP CHỈ HUY</text>
+  <text x="950" y="135" class="actor-small">Thuyền trưởng • Hải đội • Lữ đoàn trưởng</text>
+
+  <ellipse cx="1745" cy="1000" rx="122" ry="54" class="actor-shape" filter="url(#shadow)"/>
+  <text x="1745" y="995" class="actor">CHỈ HUY /</text>
+  <text x="1745" y="1020" class="actor-small">NGƯỜI DÙNG</text>
+
+  <!-- Module: plan -->
+  <g filter="url(#shadow)">
+    <rect x="350" y="220" width="560" height="250" rx="6" class="box"/>
+    <path d="M356 220 H904 Q910 220 910 226 V274 H350 V226 Q350 220 356 220 Z" class="header"/>
+  </g>
+  <text x="630" y="255" class="module-title" text-anchor="middle">QUẢN LÝ KẾ HOẠCH KỸ THUẬT</text>
+  <line x1="350" y1="274" x2="910" y2="274" class="divider"/>
+  <text x="380" y="309" class="function">＋ Lập kế hoạch kỹ thuật, kế hoạch BQĐP – KSĐK</text>
+  <line x1="370" y1="326" x2="890" y2="326" class="divider"/>
+  <text x="380" y="361" class="function">＋ Lập và quản lý phiếu công nghệ bảo quản</text>
+  <line x1="370" y1="378" x2="890" y2="378" class="divider"/>
+  <text x="380" y="413" class="function">＋ Trình duyệt, tổng hợp, phê duyệt kế hoạch</text>
+  <line x1="370" y1="430" x2="890" y2="430" class="divider"/>
+  <text x="380" y="455" class="function">＋ Theo dõi tiến độ và thông báo xử lý</text>
+
+  <!-- Module: administration -->
+  <g filter="url(#shadow)">
+    <rect x="990" y="220" width="560" height="250" rx="6" class="box"/>
+    <path d="M996 220 H1544 Q1550 220 1550 226 V274 H990 V226 Q990 220 996 220 Z" class="header"/>
+  </g>
+  <text x="1270" y="255" class="module-title" text-anchor="middle">QUẢN TRỊ HỆ THỐNG</text>
+  <line x1="990" y1="274" x2="1550" y2="274" class="divider"/>
+  <text x="1020" y="309" class="function">＋ Quản lý tài khoản, vai trò và phân quyền</text>
+  <line x1="1010" y1="326" x2="1530" y2="326" class="divider"/>
+  <text x="1020" y="361" class="function">＋ Quản lý Hải đội, tàu và ngành kỹ thuật</text>
+  <line x1="1010" y1="378" x2="1530" y2="378" class="divider"/>
+  <text x="1020" y="413" class="function">＋ Quản lý danh mục và dữ liệu nền</text>
+  <line x1="1010" y1="430" x2="1530" y2="430" class="divider"/>
+  <text x="1020" y="455" class="function">＋ Kiểm soát truy cập và trạng thái người dùng</text>
+
+  <!-- Module: equipment -->
+  <g filter="url(#shadow)">
+    <rect x="350" y="560" width="560" height="280" rx="6" class="box"/>
+    <path d="M356 560 H904 Q910 560 910 566 V614 H350 V566 Q350 560 356 560 Z" class="header"/>
+  </g>
+  <text x="630" y="595" class="module-title" text-anchor="middle">QUẢN LÝ TRANG BỊ KỸ THUẬT</text>
+  <line x1="350" y1="614" x2="910" y2="614" class="divider"/>
+  <text x="380" y="650" class="function">＋ Cập nhật hồ sơ khối máy và thông số kỹ thuật</text>
+  <line x1="370" y1="668" x2="890" y2="668" class="divider"/>
+  <text x="380" y="704" class="function">＋ Phân công nhân viên phụ trách trang bị</text>
+  <line x1="370" y1="722" x2="890" y2="722" class="divider"/>
+  <text x="380" y="758" class="function">＋ Ghi nhật ký mở máy, lần đo và kết quả kiểm tra</text>
+  <line x1="370" y1="776" x2="890" y2="776" class="divider"/>
+  <text x="380" y="812" class="function">＋ Theo dõi tình trạng và mức sẵn sàng kỹ thuật</text>
+
+  <!-- Module: maintenance and repair -->
+  <g filter="url(#shadow)">
+    <rect x="990" y="560" width="560" height="280" rx="6" class="box"/>
+    <path d="M996 560 H1544 Q1550 560 1550 566 V614 H990 V566 Q990 560 996 560 Z" class="header"/>
+  </g>
+  <text x="1270" y="595" class="module-title" text-anchor="middle">BẢO DƯỠNG – SỬA CHỮA</text>
+  <line x1="990" y1="614" x2="1550" y2="614" class="divider"/>
+  <text x="1020" y="650" class="function">＋ Ghi nhận bảo dưỡng và kiểm sửa định kỳ</text>
+  <line x1="1010" y1="668" x2="1530" y2="668" class="divider"/>
+  <text x="1020" y="704" class="function">＋ Lập đề nghị sửa chữa trang bị hỏng</text>
+  <line x1="1010" y1="722" x2="1530" y2="722" class="divider"/>
+  <text x="1020" y="758" class="function">＋ Phê duyệt qua Thuyền trưởng, Hải đội, Lữ đoàn</text>
+  <line x1="1010" y1="776" x2="1530" y2="776" class="divider"/>
+  <text x="1020" y="812" class="function">＋ Cập nhật kết quả và tình trạng sau sửa chữa</text>
+
+  <!-- Module: reporting -->
+  <g filter="url(#shadow)">
+    <rect x="670" y="930" width="560" height="180" rx="6" class="box"/>
+    <path d="M676 930 H1224 Q1230 930 1230 936 V984 H670 V936 Q670 930 676 930 Z" class="header"/>
+  </g>
+  <text x="950" y="965" class="module-title" text-anchor="middle">BÁO CÁO – THỐNG KÊ</text>
+  <line x1="670" y1="984" x2="1230" y2="984" class="divider"/>
+  <text x="700" y="1022" class="function">＋ Tổng hợp kế hoạch, công việc và hồ sơ sửa chữa</text>
+  <line x1="690" y1="1040" x2="1210" y2="1040" class="divider"/>
+  <text x="700" y="1078" class="function">＋ Thống kê tình trạng, tồn đọng và mức sẵn sàng</text>
+
+  <!-- Actor-to-system information flows -->
+  <path d="M277 320 H350" class="arrow"/>
+  <text x="314" y="298" class="flow">Kế hoạch</text>
+
+  <path d="M277 675 H350" class="arrow"/>
+  <text x="315" y="653" class="flow">Hồ sơ</text>
+
+  <path d="M1623 320 H1550" class="arrow"/>
+  <text x="1586" y="298" class="flow">Quản trị</text>
+
+  <path d="M850 154 V220" class="arrow"/>
+  <text x="785" y="193" class="flow">Duyệt kế hoạch</text>
+
+  <path d="M1100 150 H1580 V700 H1550" class="arrow"/>
+  <text x="1597" y="520" class="flow" transform="rotate(-90 1597 520)">Phê duyệt đề nghị sửa chữa</text>
+
+  <path d="M1623 1000 H1230" class="arrow"/>
+  <text x="1425" y="984" class="flow">Yêu cầu / khai thác báo cáo</text>
+  <path d="M1230 1045 H1623" class="arrow-soft"/>
+  <text x="1425" y="1068" class="flow">Kết quả tổng hợp</text>
+
+  <!-- Internal information flows -->
+  <path d="M990 450 V510 H910 V450" class="arrow-soft"/>
+  <text x="950" y="532" class="flow">Danh mục, phân quyền</text>
+
+  <path d="M630 470 V560" class="arrow"/>
+  <text x="720" y="520" class="flow">Kế hoạch / nhiệm vụ</text>
+
+  <path d="M1270 470 V560" class="arrow-soft"/>
+  <text x="1360" y="520" class="flow">Dữ liệu nền</text>
+
+  <path d="M910 650 H990" class="arrow"/>
+  <text x="950" y="632" class="flow">Hỏng / đề nghị</text>
+
+  <path d="M990 754 H910" class="arrow-return"/>
+  <text x="950" y="782" class="flow">Kết quả / trạng thái mới</text>
+
+  <path d="M630 840 V885 H845 V930" class="arrow-soft"/>
+  <text x="715" y="875" class="flow">Dữ liệu trang bị</text>
+
+  <path d="M1270 840 V885 H1055 V930" class="arrow-soft"/>
+  <text x="1185" y="875" class="flow">Dữ liệu sửa chữa</text>
+
+  <!-- Extra NVKT repair-result flow -->
+  <path d="M155 729 V870 H960 V700 H990" class="arrow-soft"/>
+  <text x="545" y="894" class="flow">Nhập kết quả bảo dưỡng, sửa chữa</text>
+
+  <text x="950" y="1210" class="caption">Hình 1.4. Mô hình tiến trình nghiệp vụ của hệ thống</text>
+</svg>

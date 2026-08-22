@@ -80,7 +80,12 @@ function getReportScope(user) {
       type: "nhan_vien",
       title: "Trang bị được phân công",
       detail: [user.ten_hai_doi, user.ten_tau, user.ten_nganh].filter(Boolean).join(" - "),
-      params: { userId },
+      params: {
+        userId,
+        haiDoiId: user.hai_doi_id || null,
+        tauId: user.tau_id || null,
+        nganhId: user.nganh_id || null
+      },
       equipmentJoin: `
         INNER JOIN
         (
@@ -99,7 +104,11 @@ function getReportScope(user) {
       type: "nganh",
       title: "Ngành phụ trách",
       detail: [user.ten_hai_doi, user.ten_tau, user.ten_nganh].filter(Boolean).join(" - "),
-      params: { nganhId },
+      params: {
+        haiDoiId: user.hai_doi_id || null,
+        tauId: user.tau_id || null,
+        nganhId
+      },
       equipmentJoin: "",
       equipmentWhere: "tb.nganh_id = @nganh_id"
     };
@@ -111,7 +120,10 @@ function getReportScope(user) {
       type: "tau",
       title: "Tàu phụ trách",
       detail: [user.ten_hai_doi, user.ten_tau].filter(Boolean).join(" - "),
-      params: { tauId },
+      params: {
+        haiDoiId: user.hai_doi_id || null,
+        tauId
+      },
       equipmentJoin: "",
       equipmentWhere: "tb.tau_id = @tau_id"
     };
@@ -190,10 +202,45 @@ function getMaintenanceScopeCondition(scope, alias = "kh") {
 }
 
 function getInventoryScopeCondition(scope, alias = "dk") {
-  if (scope.type === "nhan_vien") return "1 = 0";
-  if (scope.type === "nganh") return `${alias}.nganh_id = @nganh_id`;
-  if (scope.type === "tau") return `${alias}.tau_id = @tau_id`;
-  if (scope.type === "hai_doi") return `${alias}.hai_doi_id = @hai_doi_id`;
+  if (scope.type === "nhan_vien") {
+    return `EXISTS (
+      SELECT 1
+      FROM KiemKePhanCong kkpc_scope
+      WHERE kkpc_scope.dot_kiem_ke_id = ${alias}.dot_kiem_ke_id
+        AND kkpc_scope.nhan_vien_id = @user_id
+    )`;
+  }
+  if (scope.type === "nganh") {
+    return `EXISTS (
+      SELECT 1
+      FROM KiemKePhanCong kkpc_scope
+      INNER JOIN TrangBiKyThuat tb_scope
+        ON tb_scope.trang_bi_id = kkpc_scope.trang_bi_id
+      WHERE kkpc_scope.dot_kiem_ke_id = ${alias}.dot_kiem_ke_id
+        AND tb_scope.nganh_id = @nganh_id
+    )`;
+  }
+  if (scope.type === "tau") {
+    return `EXISTS (
+      SELECT 1
+      FROM KiemKePhanCong kkpc_scope
+      INNER JOIN TrangBiKyThuat tb_scope
+        ON tb_scope.trang_bi_id = kkpc_scope.trang_bi_id
+      WHERE kkpc_scope.dot_kiem_ke_id = ${alias}.dot_kiem_ke_id
+        AND tb_scope.tau_id = @tau_id
+    )`;
+  }
+  if (scope.type === "hai_doi") {
+    return `EXISTS (
+      SELECT 1
+      FROM KiemKePhanCong kkpc_scope
+      INNER JOIN TrangBiKyThuat tb_scope
+        ON tb_scope.trang_bi_id = kkpc_scope.trang_bi_id
+      INNER JOIN Tau t_scope ON t_scope.tau_id = tb_scope.tau_id
+      WHERE kkpc_scope.dot_kiem_ke_id = ${alias}.dot_kiem_ke_id
+        AND t_scope.hai_doi_id = @hai_doi_id
+    )`;
+  }
   return "1 = 1";
 }
 

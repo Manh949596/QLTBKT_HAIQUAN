@@ -5,6 +5,7 @@ const { connectDB, sql } = require("../config/db");
 
 const SENT_CAPTAIN_STATUS = "Đã gửi Thuyền trưởng";
 const SENT_HAIDOI_STATUS = "Đã gửi Hải đội";
+const SENT_ADMIN_STATUS = "Đã gửi Admin";
 const SENT_BRIGADE_STATUS = "Đã gửi Lữ đoàn trưởng";
 const APPROVED_STATUS = "Đã phê duyệt";
 const COMPLETED_STATUS = "Đã sửa chữa xong";
@@ -21,6 +22,10 @@ const normalizeRole = (value) =>
 
 const isTruongNganh = (value) => normalizeRole(value).includes("truong nganh");
 const isThuyenTruong = (value) => normalizeRole(value).includes("thuyen truong");
+const isAdmin = (value) => {
+  const role = normalizeRole(value);
+  return role === "admin" || role.includes("quan tri");
+};
 const isHaiDoiApprover = (value) => {
   const role = normalizeRole(value);
   return role.includes("hai doi truong") || role.includes("nghiep vu hai doi");
@@ -44,6 +49,8 @@ async function ensureSchema(pool) {
         trang_thai NVARCHAR(100) NOT NULL,
         thuyen_truong_id INT NULL,
         ngay_thuyen_truong_duyet DATETIME NULL,
+        admin_phe_duyet_id INT NULL,
+        ngay_admin_duyet DATETIME NULL,
         hai_doi_phe_duyet_id INT NULL,
         ngay_hai_doi_duyet DATETIME NULL,
         lu_doan_phe_duyet_id INT NULL,
@@ -70,6 +77,12 @@ async function ensureSchema(pool) {
 
     IF COL_LENGTH('DeNghiSuaChua', 'tinh_trang_sau_sua_chua') IS NULL
       ALTER TABLE DeNghiSuaChua ADD tinh_trang_sau_sua_chua NVARCHAR(100) NULL;
+
+    IF COL_LENGTH('DeNghiSuaChua', 'admin_phe_duyet_id') IS NULL
+      ALTER TABLE DeNghiSuaChua ADD admin_phe_duyet_id INT NULL;
+
+    IF COL_LENGTH('DeNghiSuaChua', 'ngay_admin_duyet') IS NULL
+      ALTER TABLE DeNghiSuaChua ADD ngay_admin_duyet DATETIME NULL;
 
     IF OBJECT_ID('ChiTietDeNghiSuaChua', 'U') IS NULL
     BEGIN
@@ -102,7 +115,70 @@ async function ensureSchema(pool) {
         FOREIGN KEY (request_id) REFERENCES DeNghiSuaChua(request_id)
       );
     END;
+
+    IF OBJECT_ID('DangKyKetQuaSuaChua', 'U') IS NULL
+    BEGIN
+      CREATE TABLE DangKyKetQuaSuaChua
+      (
+        registration_id INT IDENTITY(1,1) PRIMARY KEY,
+        request_id INT NOT NULL,
+        detail_id INT NOT NULL,
+        trang_bi_id INT NULL,
+        phan_may NVARCHAR(255) NOT NULL,
+        cap_noi_dung_sua_chua NVARCHAR(MAX) NOT NULL,
+        noi_don_vi_thuc_hien NVARCHAR(255) NOT NULL,
+        thoi_diem_bat_dau DATETIME2(0) NOT NULL,
+        thoi_diem_ket_thuc DATETIME2(0) NOT NULL,
+        ket_qua_thong_so_chinh NVARCHAR(MAX) NOT NULL,
+        tinh_trang_sau_sua_chua NVARCHAR(100) NOT NULL,
+        ghi_chu NVARCHAR(MAX) NULL,
+        nguoi_dang_ky_id INT NOT NULL,
+        ngay_dang_ky DATETIME2(0) NOT NULL DEFAULT GETDATE(),
+        CONSTRAINT UQ_DangKyKetQuaSuaChua_Detail UNIQUE (detail_id),
+        FOREIGN KEY (request_id) REFERENCES DeNghiSuaChua(request_id),
+        FOREIGN KEY (detail_id) REFERENCES ChiTietDeNghiSuaChua(detail_id)
+      );
+    END;
   `);
+
+  const repairedRequests = await pool.request()
+    .input("legacy_status", sql.NVarChar, SENT_BRIGADE_STATUS)
+    .input("admin_status", sql.NVarChar, SENT_ADMIN_STATUS)
+    .input("hai_doi_status", sql.NVarChar, SENT_HAIDOI_STATUS)
+    .query(`
+      UPDATE DeNghiSuaChua
+      SET trang_thai = @admin_status
+      OUTPUT INSERTED.request_id, INSERTED.tieu_de
+      WHERE trang_thai = @legacy_status
+        AND hai_doi_phe_duyet_id IS NOT NULL
+        AND admin_phe_duyet_id IS NULL
+        AND lu_doan_phe_duyet_id IS NULL;
+
+      UPDATE ls
+      SET
+        ls.hanh_dong = N'Hải đội phê duyệt và gửi Admin',
+        ls.trang_thai_sau = @admin_status
+      FROM LichSuPheDuyetDeNghiSuaChua ls
+      INNER JOIN DeNghiSuaChua dn ON dn.request_id = ls.request_id
+      WHERE dn.trang_thai = @admin_status
+        AND dn.admin_phe_duyet_id IS NULL
+        AND dn.lu_doan_phe_duyet_id IS NULL
+        AND ls.trang_thai_truoc = @hai_doi_status
+        AND ls.trang_thai_sau = @legacy_status;
+    `);
+
+  if (repairedRequests.recordset?.length) {
+    const adminIds = await findUsers(pool, { roleCheck: isAdmin });
+
+    for (const item of repairedRequests.recordset) {
+      await notifyUsers(pool, adminIds, {
+        loai: "DE_NGHI_SUA_CHUA_GUI_ADMIN",
+        tieuDe: "Đề nghị sửa chữa chờ Admin phê duyệt",
+        noiDung: `${item.tieu_de} đã được Hải đội phê duyệt và gửi Admin.`,
+        requestId: Number(item.request_id)
+      });
+    }
+  }
 }
 
 async function insertNotification(pool, userId, { loai, tieuDe, noiDung, requestId }) {
@@ -168,6 +244,33 @@ async function findUsers(pool, { tauId, haiDoiId, roleCheck }) {
 
   return result.recordset
     .filter((item) => roleCheck(item.ten_vai_tro))
+    .map((item) => Number(item.user_id))
+    .filter(Boolean);
+}
+
+async function findAssignedTechnicians(pool, requestId) {
+  const result = await pool.request()
+    .input("request_id", sql.Int, requestId)
+    .query(`
+      IF OBJECT_ID('PhanCongTrangBi', 'U') IS NULL
+      BEGIN
+        SELECT CAST(NULL AS INT) AS user_id WHERE 1 = 0;
+      END
+      ELSE
+      BEGIN
+        SELECT DISTINCT pc.nhan_vien_id AS user_id
+        FROM PhanCongTrangBi pc
+        INNER JOIN ChiTietDeNghiSuaChua ct
+          ON ct.trang_bi_id = pc.trang_bi_id
+        INNER JOIN NguoiDung nd
+          ON nd.user_id = pc.nhan_vien_id
+        WHERE ct.request_id = @request_id
+          AND pc.trang_thai = 1
+          AND nd.trang_thai = 1;
+      END
+    `);
+
+  return result.recordset
     .map((item) => Number(item.user_id))
     .filter(Boolean);
 }
@@ -390,6 +493,8 @@ router.get("/", async (req, res) => {
     } else if (isThuyenTruong(vai_tro) && tau_id) {
       request.input("tau_id", sql.Int, Number(tau_id));
       whereParts.push("dn.tau_id = @tau_id");
+    } else if (isAdmin(vai_tro)) {
+      // Admin theo dõi toàn hệ thống và tiếp nhận đề nghị do Thuyền trưởng gửi.
     } else if (isHaiDoiApprover(vai_tro) && hai_doi_id) {
       request.input("hai_doi_id", sql.Int, Number(hai_doi_id));
       whereParts.push("dn.hai_doi_id = @hai_doi_id");
@@ -411,6 +516,7 @@ router.get("/", async (req, res) => {
         dn.ghi_chu,
         nd.ho_ten AS nguoi_de_nghi,
         tt.ho_ten AS thuyen_truong,
+        adm.ho_ten AS nguoi_admin_duyet,
         hdduyet.ho_ten AS nguoi_hai_doi_duyet,
         ld.ho_ten AS nguoi_lu_doan_duyet,
         tc.ho_ten AS nguoi_tu_choi,
@@ -423,6 +529,7 @@ router.get("/", async (req, res) => {
       LEFT JOIN ChiTietDeNghiSuaChua ct ON dn.request_id = ct.request_id
       LEFT JOIN NguoiDung nd ON dn.nguoi_de_nghi_id = nd.user_id
       LEFT JOIN NguoiDung tt ON dn.thuyen_truong_id = tt.user_id
+      LEFT JOIN NguoiDung adm ON dn.admin_phe_duyet_id = adm.user_id
       LEFT JOIN NguoiDung hdduyet ON dn.hai_doi_phe_duyet_id = hdduyet.user_id
       LEFT JOIN NguoiDung ld ON dn.lu_doan_phe_duyet_id = ld.user_id
       LEFT JOIN NguoiDung tc ON dn.nguoi_tu_choi_id = tc.user_id
@@ -443,6 +550,7 @@ router.get("/", async (req, res) => {
         dn.ghi_chu,
         nd.ho_ten,
         tt.ho_ten,
+        adm.ho_ten,
         hdduyet.ho_ten,
         ld.ho_ten,
         tc.ho_ten,
@@ -462,6 +570,38 @@ router.get("/", async (req, res) => {
   }
 });
 
+router.get("/trang-bi/:trangBiId/ket-qua", async (req, res) => {
+  try {
+    const trangBiId = Number(req.params.trangBiId);
+    if (!Number.isInteger(trangBiId) || trangBiId <= 0) {
+      return res.status(400).json({ success: false, error: "Trang bị không hợp lệ" });
+    }
+
+    const pool = await connectDB();
+    await ensureSchema(pool);
+    const result = await pool.request()
+      .input("trang_bi_id", sql.Int, trangBiId)
+      .query(`
+        SELECT
+          kq.*,
+          dn.tieu_de,
+          dn.ngay_hoan_thanh,
+          nd.ho_ten AS nguoi_dang_ky,
+          ct.ten_trang_bi
+        FROM DangKyKetQuaSuaChua kq
+        INNER JOIN DeNghiSuaChua dn ON dn.request_id = kq.request_id
+        INNER JOIN ChiTietDeNghiSuaChua ct ON ct.detail_id = kq.detail_id
+        LEFT JOIN NguoiDung nd ON nd.user_id = kq.nguoi_dang_ky_id
+        WHERE kq.trang_bi_id = @trang_bi_id
+        ORDER BY kq.thoi_diem_ket_thuc DESC, kq.registration_id DESC
+      `);
+
+    res.json(result.recordset);
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 router.get("/:id", async (req, res) => {
   try {
     const pool = await connectDB();
@@ -475,7 +615,7 @@ router.get("/:id", async (req, res) => {
       });
     }
 
-    const [details, history] = await Promise.all([
+    const [details, history, repairResults] = await Promise.all([
       pool.request()
         .input("request_id", sql.Int, req.params.id)
         .query(`
@@ -494,13 +634,27 @@ router.get("/:id", async (req, res) => {
           LEFT JOIN NguoiDung nd ON ls.nguoi_thuc_hien_id = nd.user_id
           WHERE ls.request_id = @request_id
           ORDER BY ls.history_id ASC
+        `),
+      pool.request()
+        .input("request_id", sql.Int, req.params.id)
+        .query(`
+          SELECT
+            kq.*,
+            nd.ho_ten AS nguoi_dang_ky,
+            ct.ten_trang_bi
+          FROM DangKyKetQuaSuaChua kq
+          INNER JOIN ChiTietDeNghiSuaChua ct ON ct.detail_id = kq.detail_id
+          LEFT JOIN NguoiDung nd ON nd.user_id = kq.nguoi_dang_ky_id
+          WHERE kq.request_id = @request_id
+          ORDER BY ct.stt ASC, kq.registration_id ASC
         `)
     ]);
 
     res.json({
       ...requestInfo,
       details: details.recordset,
-      history: history.recordset
+      history: history.recordset,
+      repairResults: repairResults.recordset
     });
   } catch (err) {
     res.status(500).json({
@@ -699,12 +853,12 @@ router.put("/:id/phe-duyet-thuyen-truong", async (req, res) => {
       userId: nguoi_phe_duyet_id,
       expectedStatus: SENT_CAPTAIN_STATUS,
       nextStatus: SENT_HAIDOI_STATUS,
-      action: "Thuyền trưởng phê duyệt",
+      action: "Thuyền trưởng gửi Hải đội",
       setClause: "thuyen_truong_id = @user_id, ngay_thuyen_truong_duyet = GETDATE()",
       notification: {
         loai: "DE_NGHI_SUA_CHUA_GUI_HAI_DOI",
         tieuDe: "Đề nghị sửa chữa chờ Hải đội phê duyệt",
-        noiDung: (item) => `${item.tieu_de} đã được Thuyền trưởng phê duyệt và gửi Hải đội.`,
+        noiDung: (item) => `${item.tieu_de} đã được Thuyền trưởng gửi Hải đội phê duyệt.`,
         findRecipients: (item) => findUsers(pool, {
           haiDoiId: item.hai_doi_id,
           roleCheck: isHaiDoiApprover
@@ -719,7 +873,7 @@ router.put("/:id/phe-duyet-thuyen-truong", async (req, res) => {
       });
     }
 
-    res.json({ success: true, message: "Thuyền trưởng đã phê duyệt và gửi Hải đội" });
+    res.json({ success: true, message: "Thuyền trưởng đã gửi đề nghị sửa chữa đến Hải đội" });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -735,13 +889,49 @@ router.put("/:id/phe-duyet-hai-doi", async (req, res) => {
       requestId: req.params.id,
       userId: nguoi_phe_duyet_id,
       expectedStatus: SENT_HAIDOI_STATUS,
-      nextStatus: SENT_BRIGADE_STATUS,
-      action: "Hải đội phê duyệt",
+      nextStatus: SENT_ADMIN_STATUS,
+      action: "Hải đội phê duyệt và gửi Admin",
       setClause: "hai_doi_phe_duyet_id = @user_id, ngay_hai_doi_duyet = GETDATE()",
+      notification: {
+        loai: "DE_NGHI_SUA_CHUA_GUI_ADMIN",
+        tieuDe: "Đề nghị sửa chữa chờ Admin phê duyệt",
+        noiDung: (item) => `${item.tieu_de} đã được Hải đội phê duyệt và gửi Admin.`,
+        findRecipients: () => findUsers(pool, {
+          roleCheck: isAdmin
+        })
+      }
+    });
+
+    if (!result.ok) {
+      return res.status(result.statusCode).json({
+        success: false,
+        error: result.error
+      });
+    }
+
+    res.json({ success: true, message: "Hải đội đã phê duyệt và gửi đề nghị sửa chữa đến Admin" });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.put("/:id/gui-lu-doan", async (req, res) => {
+  try {
+    const { nguoi_phe_duyet_id } = req.body;
+    const pool = await connectDB();
+    await ensureSchema(pool);
+
+    const result = await transitionRequest(pool, {
+      requestId: req.params.id,
+      userId: nguoi_phe_duyet_id,
+      expectedStatus: SENT_ADMIN_STATUS,
+      nextStatus: SENT_BRIGADE_STATUS,
+      action: "Admin phê duyệt và gửi Lữ đoàn trưởng",
+      setClause: "admin_phe_duyet_id = @user_id, ngay_admin_duyet = GETDATE()",
       notification: {
         loai: "DE_NGHI_SUA_CHUA_GUI_LU_DOAN",
         tieuDe: "Đề nghị sửa chữa chờ Lữ đoàn trưởng phê duyệt",
-        noiDung: (item) => `${item.tieu_de} đã được Hải đội phê duyệt và gửi Lữ đoàn trưởng.`,
+        noiDung: (item) => `${item.tieu_de} đã được Admin phê duyệt và gửi Lữ đoàn trưởng phê duyệt cuối cùng.`,
         findRecipients: () => findUsers(pool, {
           roleCheck: isLuDoanTruong
         })
@@ -755,7 +945,7 @@ router.put("/:id/phe-duyet-hai-doi", async (req, res) => {
       });
     }
 
-    res.json({ success: true, message: "Hải đội đã phê duyệt và gửi Lữ đoàn trưởng" });
+    res.json({ success: true, message: "Admin đã phê duyệt và gửi đề nghị sửa chữa đến Lữ đoàn trưởng" });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -778,7 +968,12 @@ router.put("/:id/phe-duyet-lu-doan", async (req, res) => {
         loai: "DE_NGHI_SUA_CHUA_DA_DUYET",
         tieuDe: "Đề nghị sửa chữa đã được phê duyệt",
         noiDung: (item) => `${item.tieu_de} đã được Lữ đoàn trưởng phê duyệt.`,
-        findRecipients: (item) => Promise.resolve([item.nguoi_de_nghi_id, item.thuyen_truong_id, item.hai_doi_phe_duyet_id])
+        findRecipients: (item) => Promise.resolve([
+          item.nguoi_de_nghi_id,
+          item.thuyen_truong_id,
+          item.hai_doi_phe_duyet_id,
+          item.admin_phe_duyet_id
+        ])
       }
     });
 
@@ -802,9 +997,18 @@ router.put("/:id/hoan-thanh", async (req, res) => {
     const {
       nguoi_hoan_thanh_id,
       tinh_trang_sau_sua_chua,
-      ket_qua_sua_chua
+      ket_qua_sua_chua,
+      ket_qua_chi_tiet
     } = req.body;
-    const nextEquipmentStatus = tinh_trang_sau_sua_chua || "Tốt";
+    const userId = Number(nguoi_hoan_thanh_id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Người đăng ký kết quả sửa chữa không hợp lệ"
+      });
+    }
+
     const pool = await connectDB();
     await ensureSchema(pool);
     const requestInfo = await getRequestInfo(pool, req.params.id);
@@ -823,49 +1027,219 @@ router.put("/:id/hoan-thanh", async (req, res) => {
       });
     }
 
-    await pool.request()
+    const detailResult = await pool.request()
       .input("request_id", sql.Int, req.params.id)
-      .input("nguoi_hoan_thanh_id", sql.Int, nguoi_hoan_thanh_id || null)
-      .input("trang_thai", sql.NVarChar, COMPLETED_STATUS)
-      .input("tinh_trang_sau_sua_chua", sql.NVarChar, nextEquipmentStatus)
-      .input("ket_qua_sua_chua", sql.NVarChar, ket_qua_sua_chua || "")
       .query(`
-        UPDATE DeNghiSuaChua
-        SET
-          trang_thai = @trang_thai,
-          nguoi_hoan_thanh_id = @nguoi_hoan_thanh_id,
-          ngay_hoan_thanh = GETDATE(),
-          tinh_trang_sau_sua_chua = @tinh_trang_sau_sua_chua,
-          ket_qua_sua_chua = @ket_qua_sua_chua
+        SELECT detail_id, trang_bi_id, ten_trang_bi, noi_dung_kiem_tra
+        FROM ChiTietDeNghiSuaChua
         WHERE request_id = @request_id
+        ORDER BY stt ASC, detail_id ASC
       `);
+    const requestDetails = detailResult.recordset;
 
-    await markRequestEquipmentAfterRepair(pool, req.params.id, nextEquipmentStatus);
+    if (requestDetails.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Đề nghị chưa có trang bị để đăng ký kết quả sửa chữa"
+      });
+    }
 
-    await recordHistory(pool, {
-      requestId: req.params.id,
-      userId: nguoi_hoan_thanh_id,
-      action: "Hoàn thành sửa chữa",
-      previousStatus: requestInfo.trang_thai,
-      nextStatus: COMPLETED_STATUS,
-      note: ket_qua_sua_chua || `Tình trạng sau sửa chữa: ${nextEquipmentStatus}`
+    const suppliedResults = Array.isArray(ket_qua_chi_tiet) ? ket_qua_chi_tiet : [];
+    const legacyStatus = String(tinh_trang_sau_sua_chua || "").trim();
+    const legacyResult = String(ket_qua_sua_chua || "").trim();
+    const now = new Date();
+    const normalizedResults = suppliedResults.length > 0
+      ? suppliedResults.map((item) => ({
+          detail_id: Number(item.detail_id),
+          trang_bi_id: item.trang_bi_id ? Number(item.trang_bi_id) : null,
+          phan_may: String(item.phan_may || "").trim(),
+          cap_noi_dung_sua_chua: String(item.cap_noi_dung_sua_chua || "").trim(),
+          noi_don_vi_thuc_hien: String(item.noi_don_vi_thuc_hien || "").trim(),
+          thoi_diem_bat_dau: new Date(item.thoi_diem_bat_dau),
+          thoi_diem_ket_thuc: new Date(item.thoi_diem_ket_thuc),
+          ket_qua_thong_so_chinh: String(item.ket_qua_thong_so_chinh || "").trim(),
+          tinh_trang_sau_sua_chua: String(item.tinh_trang_sau_sua_chua || "").trim(),
+          ghi_chu: String(item.ghi_chu || "").trim()
+        }))
+      : requestDetails.map((item) => ({
+          detail_id: item.detail_id,
+          trang_bi_id: item.trang_bi_id,
+          phan_may: item.ten_trang_bi,
+          cap_noi_dung_sua_chua: item.noi_dung_kiem_tra || legacyResult,
+          noi_don_vi_thuc_hien: requestInfo.dia_diem || "Tại đơn vị",
+          thoi_diem_bat_dau: now,
+          thoi_diem_ket_thuc: now,
+          ket_qua_thong_so_chinh: legacyResult,
+          tinh_trang_sau_sua_chua: legacyStatus,
+          ghi_chu: ""
+        }));
+
+    const detailById = new Map(requestDetails.map((item) => [Number(item.detail_id), item]));
+    const receivedDetailIds = new Set(normalizedResults.map((item) => item.detail_id));
+    const hasInvalidResult = normalizedResults.some((item) => {
+      const sourceDetail = detailById.get(item.detail_id);
+      return !sourceDetail ||
+        item.trang_bi_id !== (sourceDetail.trang_bi_id ? Number(sourceDetail.trang_bi_id) : null) ||
+        !item.phan_may ||
+        !item.cap_noi_dung_sua_chua ||
+        !item.noi_don_vi_thuc_hien ||
+        !item.ket_qua_thong_so_chinh ||
+        !item.tinh_trang_sau_sua_chua ||
+        Number.isNaN(item.thoi_diem_bat_dau.getTime()) ||
+        Number.isNaN(item.thoi_diem_ket_thuc.getTime()) ||
+        item.thoi_diem_bat_dau > item.thoi_diem_ket_thuc;
     });
 
+    if (
+      hasInvalidResult ||
+      receivedDetailIds.size !== normalizedResults.length ||
+      receivedDetailIds.size !== requestDetails.length
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: "Vui lòng đăng ký đầy đủ kết quả hợp lệ cho từng trang bị; thời gian kết thúc không được trước thời gian bắt đầu"
+      });
+    }
+
+    const distinctStatuses = [...new Set(normalizedResults.map((item) => item.tinh_trang_sau_sua_chua))];
+    const nextEquipmentStatus = distinctStatuses.length === 1 ? distinctStatuses[0] : "Theo từng trang bị";
+    const repairResult = normalizedResults
+      .map((item) => `${item.phan_may}: ${item.ket_qua_thong_so_chinh}`)
+      .join("; ");
+
+    const transaction = new sql.Transaction(pool);
+    await transaction.begin();
+
+    try {
+      for (const item of normalizedResults) {
+        await new sql.Request(transaction)
+          .input("request_id", sql.Int, req.params.id)
+          .input("detail_id", sql.Int, item.detail_id)
+          .input("trang_bi_id", sql.Int, item.trang_bi_id)
+          .input("phan_may", sql.NVarChar(255), item.phan_may)
+          .input("cap_noi_dung_sua_chua", sql.NVarChar(sql.MAX), item.cap_noi_dung_sua_chua)
+          .input("noi_don_vi_thuc_hien", sql.NVarChar(255), item.noi_don_vi_thuc_hien)
+          .input("thoi_diem_bat_dau", sql.DateTime2, item.thoi_diem_bat_dau)
+          .input("thoi_diem_ket_thuc", sql.DateTime2, item.thoi_diem_ket_thuc)
+          .input("ket_qua_thong_so_chinh", sql.NVarChar(sql.MAX), item.ket_qua_thong_so_chinh)
+          .input("tinh_trang_sau_sua_chua", sql.NVarChar(100), item.tinh_trang_sau_sua_chua)
+          .input("ghi_chu", sql.NVarChar(sql.MAX), item.ghi_chu || null)
+          .input("nguoi_dang_ky_id", sql.Int, userId)
+          .query(`
+            MERGE DangKyKetQuaSuaChua AS target
+            USING (SELECT @detail_id AS detail_id) AS source
+              ON target.detail_id = source.detail_id
+            WHEN MATCHED THEN
+              UPDATE SET
+                request_id = @request_id,
+                trang_bi_id = @trang_bi_id,
+                phan_may = @phan_may,
+                cap_noi_dung_sua_chua = @cap_noi_dung_sua_chua,
+                noi_don_vi_thuc_hien = @noi_don_vi_thuc_hien,
+                thoi_diem_bat_dau = @thoi_diem_bat_dau,
+                thoi_diem_ket_thuc = @thoi_diem_ket_thuc,
+                ket_qua_thong_so_chinh = @ket_qua_thong_so_chinh,
+                tinh_trang_sau_sua_chua = @tinh_trang_sau_sua_chua,
+                ghi_chu = @ghi_chu,
+                nguoi_dang_ky_id = @nguoi_dang_ky_id,
+                ngay_dang_ky = GETDATE()
+            WHEN NOT MATCHED THEN
+              INSERT
+              (
+                request_id, detail_id, trang_bi_id, phan_may,
+                cap_noi_dung_sua_chua, noi_don_vi_thuc_hien,
+                thoi_diem_bat_dau, thoi_diem_ket_thuc,
+                ket_qua_thong_so_chinh, tinh_trang_sau_sua_chua,
+                ghi_chu, nguoi_dang_ky_id
+              )
+              VALUES
+              (
+                @request_id, @detail_id, @trang_bi_id, @phan_may,
+                @cap_noi_dung_sua_chua, @noi_don_vi_thuc_hien,
+                @thoi_diem_bat_dau, @thoi_diem_ket_thuc,
+                @ket_qua_thong_so_chinh, @tinh_trang_sau_sua_chua,
+                @ghi_chu, @nguoi_dang_ky_id
+              );
+          `);
+
+        if (item.trang_bi_id) {
+          await new sql.Request(transaction)
+            .input("trang_bi_id", sql.Int, item.trang_bi_id)
+            .input("tinh_trang", sql.NVarChar, item.tinh_trang_sau_sua_chua)
+            .query(`
+              UPDATE TrangBiKyThuat
+              SET tinh_trang = @tinh_trang
+              WHERE trang_bi_id = @trang_bi_id
+            `);
+        }
+      }
+
+      await new sql.Request(transaction)
+        .input("request_id", sql.Int, req.params.id)
+        .input("nguoi_hoan_thanh_id", sql.Int, userId)
+        .input("trang_thai", sql.NVarChar, COMPLETED_STATUS)
+        .input("tinh_trang_sau_sua_chua", sql.NVarChar, nextEquipmentStatus)
+        .input("ket_qua_sua_chua", sql.NVarChar(sql.MAX), repairResult)
+        .query(`
+          UPDATE DeNghiSuaChua
+          SET
+            trang_thai = @trang_thai,
+            nguoi_hoan_thanh_id = @nguoi_hoan_thanh_id,
+            ngay_hoan_thanh = GETDATE(),
+            tinh_trang_sau_sua_chua = @tinh_trang_sau_sua_chua,
+            ket_qua_sua_chua = @ket_qua_sua_chua
+          WHERE request_id = @request_id
+        `);
+
+      await new sql.Request(transaction)
+        .input("request_id", sql.Int, req.params.id)
+        .input("nguoi_thuc_hien_id", sql.Int, userId)
+        .input("trang_thai_truoc", sql.NVarChar, requestInfo.trang_thai)
+        .input("trang_thai_sau", sql.NVarChar, COMPLETED_STATUS)
+        .input("ghi_chu", sql.NVarChar(sql.MAX), repairResult)
+        .query(`
+          INSERT INTO LichSuPheDuyetDeNghiSuaChua
+          (request_id, nguoi_thuc_hien_id, hanh_dong, trang_thai_truoc, trang_thai_sau, ghi_chu)
+          VALUES
+          (@request_id, @nguoi_thuc_hien_id, N'Hoàn thành sửa chữa và đăng ký kết quả', @trang_thai_truoc, @trang_thai_sau, @ghi_chu)
+        `);
+
+      await transaction.commit();
+    } catch (transactionError) {
+      await transaction.rollback();
+      throw transactionError;
+    }
+
+    const [assignedTechnicianIds, captainIds, haiDoiIds, adminIds] = await Promise.all([
+      findAssignedTechnicians(pool, req.params.id),
+      findUsers(pool, {
+        tauId: requestInfo.tau_id,
+        roleCheck: isThuyenTruong
+      }),
+      findUsers(pool, {
+        haiDoiId: requestInfo.hai_doi_id,
+        roleCheck: isHaiDoiApprover
+      }),
+      findUsers(pool, { roleCheck: isAdmin })
+    ]);
+
     await notifyUsers(pool, [
-      requestInfo.nguoi_de_nghi_id,
+      ...assignedTechnicianIds,
+      ...captainIds,
+      ...haiDoiIds,
+      ...adminIds,
       requestInfo.thuyen_truong_id,
-      requestInfo.hai_doi_phe_duyet_id,
-      requestInfo.lu_doan_phe_duyet_id
+      requestInfo.hai_doi_phe_duyet_id
     ], {
       loai: "DE_NGHI_SUA_CHUA_HOAN_THANH",
       tieuDe: "Đã hoàn thành sửa chữa trang bị",
-      noiDung: `${requestInfo.tieu_de} đã hoàn thành sửa chữa. Tình trạng sau sửa chữa: ${nextEquipmentStatus}.`,
+      noiDung: `${requestInfo.tieu_de} đã hoàn thành sửa chữa. Tình trạng sau sửa chữa: ${nextEquipmentStatus}. Kết quả: ${repairResult}`,
       requestId: Number(req.params.id)
     });
 
     res.json({
       success: true,
-      message: "Đã xác nhận hoàn thành sửa chữa"
+      message: "Đã đăng ký kết quả và xác nhận hoàn thành sửa chữa"
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -918,7 +1292,12 @@ router.put("/:id/tu-choi", async (req, res) => {
       note: ly_do_tu_choi || ""
     });
 
-    await notifyUsers(pool, [requestInfo.nguoi_de_nghi_id], {
+    await notifyUsers(pool, [
+      requestInfo.nguoi_de_nghi_id,
+      requestInfo.thuyen_truong_id,
+      requestInfo.hai_doi_phe_duyet_id,
+      requestInfo.admin_phe_duyet_id
+    ], {
       loai: "DE_NGHI_SUA_CHUA_TU_CHOI",
       tieuDe: "Đề nghị sửa chữa bị từ chối",
       noiDung: `${requestInfo.tieu_de} đã bị từ chối${ly_do_tu_choi ? `: ${ly_do_tu_choi}` : "."}`,

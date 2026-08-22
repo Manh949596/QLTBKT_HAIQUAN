@@ -472,7 +472,6 @@ function NguoiDung({ user }) {
       <div className="page-header">
         <div>
           <h2>👥 Quản lý người dùng</h2>
-          <p>Quản lý tài khoản, mật khẩu, vai trò và trạng thái người dùng.</p>
         </div>
 
         <div className="header-actions">

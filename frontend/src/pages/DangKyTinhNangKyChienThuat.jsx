@@ -20,6 +20,15 @@ const emptyThongSoForm = {
   ghi_chu: ""
 };
 
+const isPositiveInteger = (value) => {
+  const normalized = String(value ?? "").trim();
+  const parsed = Number(normalized);
+
+  return /^\d+$/.test(normalized)
+    && Number.isSafeInteger(parsed)
+    && parsed > 0;
+};
+
 function buildUserParams(user) {
   return {
     user_id: user?.user_id
@@ -86,6 +95,23 @@ function DangKyTinhNangKyChienThuat({ user, trangBi, section = "all" }) {
     });
   };
 
+  const handlePositiveIntegerChange = (e) => {
+    const { name, value } = e.target;
+
+    if (value === "" || /^\d+$/.test(value)) {
+      setKhoiMayForm((current) => ({
+        ...current,
+        [name]: value
+      }));
+    }
+  };
+
+  const preventNonIntegerKeys = (e) => {
+    if (["-", "+", "e", "E", ".", ","].includes(e.key)) {
+      e.preventDefault();
+    }
+  };
+
   const resetKhoiMayForm = () => {
     setEditingKhoiMayId(null);
     setKhoiMayForm(emptyKhoiMayForm);
@@ -99,13 +125,26 @@ function DangKyTinhNangKyChienThuat({ user, trangBi, section = "all" }) {
   const submitKhoiMay = async (e) => {
     e.preventDefault();
 
+    const quantity = String(khoiMayForm.so_luong ?? "").trim();
+    const productionYear = String(khoiMayForm.nam_san_xuat ?? "").trim();
+
+    if (quantity && !isPositiveInteger(quantity)) {
+      alert("Số lượng phải là số nguyên lớn hơn 0.");
+      return;
+    }
+
+    if (productionYear && !isPositiveInteger(productionYear)) {
+      alert("Năm sản xuất phải là số nguyên lớn hơn 0.");
+      return;
+    }
+
     try {
       const payload = {
         ...khoiMayForm,
         user_id: user.user_id,
         trang_bi_id: trangBi.trang_bi_id,
-        so_luong: khoiMayForm.so_luong || null,
-        nam_san_xuat: khoiMayForm.nam_san_xuat || null
+        so_luong: quantity ? Number(quantity) : null,
+        nam_san_xuat: productionYear ? Number(productionYear) : null
       };
 
       if (editingKhoiMayId) {
@@ -214,10 +253,6 @@ function DangKyTinhNangKyChienThuat({ user, trangBi, section = "all" }) {
 
       {section !== "thongso" && (
       <section className="technical-section">
-        <div className="technical-section-title">
-          <h4>A. ĐĂNG KÝ CÁC KHỐI MÁY</h4>
-        </div>
-
         <form className="technical-form" onSubmit={submitKhoiMay}>
           <div className="form-group">
             <label>Tên khối</label>
@@ -241,7 +276,16 @@ function DangKyTinhNangKyChienThuat({ user, trangBi, section = "all" }) {
 
           <div className="form-group">
             <label>Số lượng</label>
-            <input name="so_luong" type="number" value={khoiMayForm.so_luong} onChange={handleKhoiMayChange} />
+            <input
+              name="so_luong"
+              type="number"
+              min="1"
+              step="1"
+              inputMode="numeric"
+              value={khoiMayForm.so_luong}
+              onChange={handlePositiveIntegerChange}
+              onKeyDown={preventNonIntegerKeys}
+            />
           </div>
 
           <div className="form-group">
@@ -251,7 +295,16 @@ function DangKyTinhNangKyChienThuat({ user, trangBi, section = "all" }) {
 
           <div className="form-group">
             <label>Năm sản xuất</label>
-            <input name="nam_san_xuat" type="number" value={khoiMayForm.nam_san_xuat} onChange={handleKhoiMayChange} />
+            <input
+              name="nam_san_xuat"
+              type="number"
+              min="1"
+              step="1"
+              inputMode="numeric"
+              value={khoiMayForm.nam_san_xuat}
+              onChange={handlePositiveIntegerChange}
+              onKeyDown={preventNonIntegerKeys}
+            />
           </div>
 
           <div className="form-group technical-note">
@@ -313,10 +366,6 @@ function DangKyTinhNangKyChienThuat({ user, trangBi, section = "all" }) {
 
       {section !== "khoimay" && (
       <section className="technical-section">
-        <div className="technical-section-title">
-          <h4>B. ĐĂN KÝ THAM SỐ KỸ - CHIẾN THUẬT CỦA MÁY</h4>
-        </div>
-
         <form className="technical-form" onSubmit={submitThongSo}>
           <div className="form-group">
             <label>Tên tham số</label>
